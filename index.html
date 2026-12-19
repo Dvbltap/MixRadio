@@ -120,7 +120,8 @@
     }
 
     #view-playing {
-      touch-action: none;
+      touch-action: pan-y;
+      overscroll-behavior-x: none;
       user-select: none;
       -webkit-user-select: none;
     }
@@ -154,14 +155,14 @@
       background: rgba(14, 14, 18, 0.78);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(255, 255, 255, 0.14);
+      border: 4px solid rgba(255, 255, 255, 0.14);
       box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
       display: flex;
       align-items: center;
       gap: 0.65rem;
       opacity: 0;
       transform: scale(0.92);
-      transition: opacity 0.16s ease, transform 0.16s ease;
+      transition: opacity 0.14s ease, transform 0.14s ease;
     }
 
     .swipe-preview-card.visible {
@@ -3566,11 +3567,12 @@
         let isHorizontalDrag = false;
         let isVerticalDownDrag = false;
         let isCommittingSwipe = false;
+        let swipeTimer = null;
         let closeStartY = null;
         const SWIPE_THRESHOLD = 65;
         const SWIPE_DOWN_CLOSE_THRESHOLD = 95;
-        const SWIPE_DURATION_MS = 220;
-        const PEEK_PAUSE_MS = 1200;
+        const SWIPE_DURATION_MS = 160;
+        const PEEK_PAUSE_MS = 2000;
         const playerView = $('view-playing');
         const foreground = playerView ? playerView.querySelector('.player-foreground') : null;
         const previewLayer = $('swipePreviewLayer');
@@ -3608,15 +3610,33 @@
             if (prevArt) prevArt.innerHTML = artHtml(prevItem.track, 'w-10 h-10 thumb-14');
             if (prevTitle) prevTitle.textContent = prevItem.track.title || 'Previous';
             if (prevArtist) prevArtist.textContent = prevItem.track.artist || '';
+            if (prevCard) {
+              const prevFallback = prevItem.track.color || '#00aba9';
+              prevCard.style.borderColor = prevFallback;
+              sampleDarkerAlbumColor(prevItem.track, prevFallback).then(function (col) {
+                prevCard.style.borderColor = col;
+                prevCard.style.boxShadow = '0 12px 30px rgba(0, 0, 0, 0.45), 0 0 14px ' + col;
+              });
+            }
             if (!prevItem.track.artworkUrl) {
               fetchAlbumArt(prevItem.track).then(function (url) {
                 if (url && prevArt) prevArt.innerHTML = artHtml(prevItem.track, 'w-10 h-10 thumb-14');
+                if (url && prevCard) {
+                  sampleDarkerAlbumColor(prevItem.track, prevItem.track.color || '#00aba9').then(function (col) {
+                    prevCard.style.borderColor = col;
+                    prevCard.style.boxShadow = '0 12px 30px rgba(0, 0, 0, 0.45), 0 0 14px ' + col;
+                  });
+                }
               });
             }
           } else {
             if (prevArt) prevArt.innerHTML = '';
             if (prevTitle) prevTitle.textContent = 'Start of queue';
             if (prevArtist) prevArtist.textContent = '';
+            if (prevCard) {
+              prevCard.style.borderColor = 'rgba(255, 255, 255, 0.14)';
+              prevCard.style.boxShadow = '';
+            }
           }
 
           const nextArt = $('swipeNextArt');
@@ -3626,26 +3646,54 @@
             if (nextArt) nextArt.innerHTML = artHtml(nextItem.track, 'w-10 h-10 thumb-14');
             if (nextTitle) nextTitle.textContent = nextItem.track.title || 'Next';
             if (nextArtist) nextArtist.textContent = nextItem.track.artist || '';
+            if (nextCard) {
+              const nextFallback = nextItem.track.color || '#00aba9';
+              nextCard.style.borderColor = nextFallback;
+              sampleDarkerAlbumColor(nextItem.track, nextFallback).then(function (col) {
+                nextCard.style.borderColor = col;
+                nextCard.style.boxShadow = '0 12px 30px rgba(0, 0, 0, 0.45), 0 0 14px ' + col;
+              });
+            }
             if (!nextItem.track.artworkUrl) {
               fetchAlbumArt(nextItem.track).then(function (url) {
                 if (url && nextArt) nextArt.innerHTML = artHtml(nextItem.track, 'w-10 h-10 thumb-14');
+                if (url && nextCard) {
+                  sampleDarkerAlbumColor(nextItem.track, nextItem.track.color || '#00aba9').then(function (col) {
+                    nextCard.style.borderColor = col;
+                    nextCard.style.boxShadow = '0 12px 30px rgba(0, 0, 0, 0.45), 0 0 14px ' + col;
+                  });
+                }
               });
             }
+          } else if (nextCard) {
+            nextCard.style.borderColor = 'rgba(255, 255, 255, 0.14)';
+            nextCard.style.boxShadow = '';
           }
         }
 
         function resetDragVisuals() {
+          if (swipeTimer) {
+            clearTimeout(swipeTimer);
+            swipeTimer = null;
+          }
           dragActive = false;
           isHorizontalDrag = false;
           isVerticalDownDrag = false;
+          isCommittingSwipe = false;
+
           if (foreground) {
             foreground.classList.remove('is-dragging');
-            foreground.style.transition = 'transform ' + SWIPE_DURATION_MS + 'ms cubic-bezier(0.22, 1, 0.36, 1), opacity ' + SWIPE_DURATION_MS + 'ms ease, box-shadow ' + SWIPE_DURATION_MS + 'ms ease';
-            foreground.style.transform = '';
-            foreground.style.opacity = '';
-            foreground.style.boxShadow = '';
+            foreground.style.transition = 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease';
+            foreground.style.transform = 'translate3d(0, 0, 0) scale(1)';
+            foreground.style.opacity = '1';
+            foreground.style.visibility = 'visible';
+            foreground.style.boxShadow = 'none';
+            foreground.style.outline = 'none';
           }
-          if (previewLayer) previewLayer.style.opacity = '0';
+          if (previewLayer) {
+            previewLayer.style.opacity = '0';
+            previewLayer.style.pointerEvents = 'none';
+          }
           if (prevCard) prevCard.classList.remove('visible');
           if (nextCard) nextCard.classList.remove('visible');
         }
@@ -3656,12 +3704,12 @@
           const progress = Math.min(1, Math.abs(dx) / 140);
           const tilt = Math.max(-4, Math.min(4, dx * 0.025));
           const liftScale = 0.985 - progress * 0.025;
+          const activeGlow = state.waveColor || darkenHex((state.activeMix && state.activeMix.color) || '#00aba9', 0.62);
           foreground.classList.add('is-dragging');
           foreground.style.transform = 'translate3d(' + damped.toFixed(1) + 'px, -' + (progress * 10).toFixed(1) + 'px, 0) scale(' + liftScale.toFixed(3) + ') rotate(' + tilt.toFixed(2) + 'deg)';
           foreground.style.opacity = String((1 - progress * 0.16).toFixed(3));
-          foreground.style.boxShadow = '0 18px 42px rgba(0, 0, 0, ' + (0.28 + progress * 0.3).toFixed(2) + ')';
-
-          if (previewLayer) previewLayer.style.opacity = String(Math.min(1, progress * 1.35).toFixed(2));
+          foreground.style.outline = '4px solid ' + activeGlow;
+          foreground.style.boxShadow = '0 18px 42px rgba(0, 0, 0, ' + (0.28 + progress * 0.3).toFixed(2) + '), 0 0 24px ' + activeGlow;
           if (dx > 12) {
             if (prevCard) prevCard.classList.add('visible');
             if (nextCard) nextCard.classList.remove('visible');
@@ -3680,57 +3728,85 @@
           dragActive = false;
           isHorizontalDrag = false;
 
-          const exitX = direction === 'next' ? -window.innerWidth : window.innerWidth;
-          const peekX = direction === 'next' ? -120 : 120;
+          const isNext = direction === 'next';
+          const peekOffset = Math.round(window.innerWidth * 0.42);
+          const peekX = isNext ? -peekOffset : peekOffset;
+          const exitX = isNext ? -window.innerWidth : window.innerWidth;
+          const peekTilt = isNext ? -4 : 4;
+          const exitTilt = isNext ? -6 : 6;
 
+          // 1) Quickly slide the card partway to reveal the peek preview underneath, keeping its tilt
           if (foreground) {
             foreground.classList.remove('is-dragging');
-            foreground.style.transition = 'transform ' + SWIPE_DURATION_MS + 'ms cubic-bezier(0.22, 1, 0.36, 1), opacity ' + SWIPE_DURATION_MS + 'ms ease';
-            foreground.style.transform = 'translate3d(' + peekX + 'px, -8px, 0) scale(0.96)';
-            foreground.style.opacity = '0.32';
+            foreground.style.transition = 'transform 160ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease';
+            foreground.style.transform = 'translate3d(' + peekX + 'px, -8px, 0) scale(0.96) rotate(' + peekTilt + 'deg)';
+            foreground.style.opacity = '0.35';
           }
-          if (previewLayer) previewLayer.style.opacity = '1';
-          if (prevCard) prevCard.classList.toggle('visible', direction === 'prev');
-          if (nextCard) nextCard.classList.toggle('visible', direction === 'next');
+          if (previewLayer) {
+            previewLayer.style.opacity = '1';
+            previewLayer.style.pointerEvents = 'none';
+          }
+          if (nextCard) nextCard.classList.toggle('visible', isNext);
+          if (prevCard) prevCard.classList.toggle('visible', !isNext);
 
-          // Pause briefly (1.2s) so the user can peek at the next/previous track, then transition automatically
-          setTimeout(function () {
+          // 2) Slight hesitation (2s) while peeking at the next/previous track
+          swipeTimer = setTimeout(function () {
+            // 3) Finish sliding the previous card cleanly off-screen with continuous tilt
             if (foreground) {
-              foreground.style.transition = 'transform ' + SWIPE_DURATION_MS + 'ms cubic-bezier(0.22, 1, 0.36, 1), opacity ' + SWIPE_DURATION_MS + 'ms ease';
-              foreground.style.transform = 'translate3d(' + exitX + 'px, -10px, 0) scale(0.94)';
+              foreground.style.transition = 'transform 140ms cubic-bezier(0.4, 0, 1, 1), opacity 130ms ease';
+              foreground.style.transform = 'translate3d(' + exitX + 'px, -10px, 0) scale(0.94) rotate(' + exitTilt + 'deg)';
               foreground.style.opacity = '0';
             }
 
-            setTimeout(function () {
-              if (direction === 'next') {
+            swipeTimer = setTimeout(function () {
+              swipeTimer = null;
+
+              if (isNext) {
                 skipNext(true);
               } else {
                 skipPrev();
               }
 
-              if (previewLayer) previewLayer.style.opacity = '0';
+              // Hide preview layer immediately so it can NEVER stay stuck on screen
+              if (previewLayer) {
+                previewLayer.style.opacity = '0';
+                previewLayer.style.pointerEvents = 'none';
+              }
               if (prevCard) prevCard.classList.remove('visible');
               if (nextCard) nextCard.classList.remove('visible');
 
+              // Bring Now Playing foreground back cleanly from the opposite edge
               if (foreground) {
                 foreground.style.transition = 'none';
-                foreground.style.transform = 'translate3d(' + (-exitX * 0.28) + 'px, 0, 0) scale(0.98)';
+                foreground.style.transform = 'translate3d(' + (-exitX * 0.22) + 'px, 0, 0) scale(0.98)';
                 foreground.style.opacity = '0';
-                requestAnimationFrame(function () {
-                  requestAnimationFrame(function () {
-                    foreground.style.transition = 'transform ' + SWIPE_DURATION_MS + 'ms cubic-bezier(0.22, 1, 0.36, 1), opacity ' + SWIPE_DURATION_MS + 'ms ease';
-                    foreground.style.transform = '';
-                    foreground.style.opacity = '';
-                    foreground.style.boxShadow = '';
-                    setTimeout(function () {
-                      isCommittingSwipe = false;
-                    }, SWIPE_DURATION_MS);
-                  });
-                });
-              } else {
-                isCommittingSwipe = false;
+                foreground.style.visibility = 'visible';
+
+                void foreground.offsetWidth; // Force reflow for Android Chrome
+
+                foreground.style.transition = 'transform 160ms cubic-bezier(0.22, 1, 0.36, 1), opacity 150ms ease';
+                foreground.style.transform = 'translate3d(0, 0, 0) scale(1)';
+                foreground.style.opacity = '1';
               }
-            }, Math.round(SWIPE_DURATION_MS * 0.7));
+
+              // Hard safety net: release lock & restore UI even if CSS transitionend never fires
+              setTimeout(function () {
+                isCommittingSwipe = false;
+                if (foreground) {
+                  foreground.style.transform = 'translate3d(0, 0, 0) scale(1)';
+                  foreground.style.opacity = '1';
+                  foreground.style.visibility = 'visible';
+                  foreground.style.outline = 'none';
+                  foreground.style.boxShadow = 'none';
+                }
+                if (previewLayer) {
+                  previewLayer.style.opacity = '0';
+                  previewLayer.style.pointerEvents = 'none';
+                }
+                if (prevCard) prevCard.classList.remove('visible');
+                if (nextCard) nextCard.classList.remove('visible');
+              }, 260);
+            }, 190);
           }, PEEK_PAUSE_MS);
         }
 
@@ -3750,9 +3826,10 @@
           isCommittingSwipe = true;
           dragActive = false;
           isVerticalDownDrag = false;
+          const COLLAPSE_MS = 280;
           if (foreground) {
             foreground.classList.remove('is-dragging');
-            foreground.style.transition = 'transform ' + SWIPE_DURATION_MS + 'ms cubic-bezier(0.22, 1, 0.36, 1), opacity ' + SWIPE_DURATION_MS + 'ms ease';
+            foreground.style.transition = 'transform ' + COLLAPSE_MS + 'ms cubic-bezier(0.22, 1, 0.36, 1), opacity ' + COLLAPSE_MS + 'ms ease';
             foreground.style.transform = 'translate3d(0, 55vh, 0) scale(0.76)';
             foreground.style.opacity = '0';
           }
@@ -3765,7 +3842,7 @@
               foreground.style.boxShadow = '';
             }
             isCommittingSwipe = false;
-          }, SWIPE_DURATION_MS);
+          }, COLLAPSE_MS);
         }
 
         function beginDrag(x, y) {
@@ -3822,7 +3899,10 @@
           playerView.addEventListener('touchstart', function (e) {
             if (state.queueOpen || e.target.closest('#waveProgressBar') || e.target.closest('#queueDrawer') || e.target.closest('#lyricsPanel') || e.target.closest('#playerMoreMenu')) return;
             const touch = e.touches && e.touches[0];
-            if (touch) beginDrag(touch.clientX, touch.clientY);
+            if (!touch) return;
+            // Ignore touches starting within 24px of left/right edges so Android Chrome Back gesture never hijacks swipes
+            if (touch.clientX < 24 || touch.clientX > window.innerWidth - 24) return;
+            beginDrag(touch.clientX, touch.clientY);
           }, { passive: true });
           playerView.addEventListener('touchmove', function (e) {
             const touch = e.touches && e.touches[0];
