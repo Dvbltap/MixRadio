@@ -2,46 +2,25 @@
 <!DOCTYPE html>
 <html lang="en" class="dark">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Nokia MixRadio (Lumia Edition)</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <style>
-    :root {
-      --bg-app: #121212;
-      --accent-cyan: #00aba9;
-      --wave-glow-color: #00aba9;
+    /* Update 7: Card-style Now Playing overlay with dimmed scrim & rounded corners during drag/transition */
+    #playerScrim {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 280ms ease;
     }
 
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
+    #playerScrim.is-open {
+      opacity: 1;
+      pointer-events: auto;
     }
 
-    html, body {
-      margin: 0;
-      padding: 0;
-      background-color: var(--bg-app);
-      color: #ffffff;
-      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
-      overflow-x: hidden;
-      min-height: 100dvh;
-    }
-
-    .thumb-14 {
-      border-radius: 14px;
-    }
-
-    /* Strict view isolation so inactive views never intercept clicks */
-    .app-view {
-      display: none;
-    }
-    .app-view.active-view {
-      display: block;
-    }
-
-    /* Update 7: Full-screen immersive Now Playing stage with mirrored 280ms expand/collapse */
-    #view-playing.active-view {
+    #view-playing {
       position: fixed;
       inset: 0;
       z-index: 50;
@@ -52,22 +31,43 @@
       height: 100dvh;
       overflow: hidden;
       background-color: #09090b;
-      animation: npExpandIn 280ms cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+      opacity: 0;
+      border-radius: 26px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 -16px 48px rgba(0, 0, 0, 0.82), 0 0 28px rgba(0, 171, 169, 0.18);
+      transform: translate3d(0, 62vh, 0) scale(0.84);
+      transform-origin: center bottom;
+      transition:
+        transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 260ms ease,
+        border-radius 280ms cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform, opacity, border-radius;
+      touch-action: none;
     }
 
-    @keyframes npExpandIn {
-      from {
-        opacity: 0;
-        transform: translate3d(0, 55vh, 0) scale(0.76);
-      }
-      to {
-        opacity: 1;
-        transform: translate3d(0, 0, 0) scale(1);
-      }
+    #view-playing.is-open {
+      pointer-events: auto;
+      opacity: 1;
+      border-radius: 0px;
+      border-color: transparent;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+
+    #view-playing.is-dragging {
+      transition: none !important;
+    }
+
+    .drag-pill-handle {
+      width: 40px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.35);
+      margin: 0 auto 0.5rem;
     }
 
     .artist-backdrop-img {
-      position: fixed;
+      position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
@@ -85,7 +85,7 @@
     }
 
     .artist-backdrop-vignette {
-      position: fixed;
+      position: absolute;
       inset: 0;
       pointer-events: none;
       z-index: 1;
@@ -526,6 +526,22 @@
 
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* View visibility: only active views render in flow; #view-playing stays fixed overlay */
+    .app-view { display: none; }
+    .app-view.active-view { display: block; }
+    #view-playing.app-view,
+    #view-playing.app-view.active-view { display: flex; }
+
+    /* Quick preview switcher strip so every view/drawer is reachable in one tap */
+    #previewViewBar {
+      position: sticky;
+      top: 0;
+      z-index: 35;
+      background: rgba(18, 18, 18, 0.92);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
   </style>
 </head>
 <body class="bg-[#121212] text-white antialiased">
@@ -540,7 +556,7 @@
     </header>
 
     <!-- Top Metro Pivot Nav Row (Includes History tab - Update 11) -->
-    <nav class="flex items-center gap-5 overflow-x-auto no-scrollbar pb-1 mb-4 border-b border-[#222222]" aria-label="MixRadio navigation">
+    <nav class="flex items-center gap-5 overflow-x-auto no-scrollbar pb-1 mb-2 border-b border-[#222222]" aria-label="MixRadio navigation">
       <button type="button" data-tab="mixes" class="tab-btn text-2xl font-normal tracking-tight whitespace-nowrap pb-2 transition text-white cursor-pointer bg-transparent border-0">mixes</button>
       <button type="button" data-tab="recent" class="tab-btn text-2xl font-light tracking-tight whitespace-nowrap pb-2 transition text-[#5c5c5c] hover:text-[#c4c4c4] cursor-pointer bg-transparent border-0">recently added</button>
       <button type="button" data-tab="mixradio" class="tab-btn text-2xl font-light tracking-tight whitespace-nowrap pb-2 transition text-[#5c5c5c] hover:text-[#c4c4c4] cursor-pointer bg-transparent border-0">mixradio</button>
@@ -549,6 +565,19 @@
       <button type="button" data-tab="library" class="tab-btn text-2xl font-light tracking-tight whitespace-nowrap pb-2 transition text-[#5c5c5c] hover:text-[#c4c4c4] cursor-pointer bg-transparent border-0">library</button>
       <button type="button" data-tab="create" class="tab-btn text-2xl font-light tracking-tight whitespace-nowrap pb-2 transition text-[#5c5c5c] hover:text-[#c4c4c4] cursor-pointer bg-transparent border-0">create</button>
     </nav>
+
+    <!-- Preview View Switcher (guaranteed visible controls for switching views & overlays) -->
+    <div id="previewViewBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1.5 mb-3 border-b border-white/10" aria-label="Preview view switcher">
+      <button type="button" data-preview-view="mixes" class="preview-chip px-2.5 py-1 rounded-md text-[10px] font-semibold uppercase tracking-wider bg-[#00aba9] text-black border-0 cursor-pointer shrink-0">Mixes</button>
+      <button type="button" data-preview-view="recent" class="preview-chip px-2.5 py-1 rounded-md text-[10px] font-semibold uppercase tracking-wider bg-[#1a1a1a] text-white/80 border border-white/10 cursor-pointer shrink-0">Recent</button>
+      <button type="button" data-preview-view="mixradio" class="preview-chip px-2.5 py-1 rounded-md text-[10px] font-semibold uppercase tracking-wider bg-[#1a1a1a] text-white/80 border border-white/10 cursor-pointer shrink-0">MixRadio</button>
+      <button type="button" data-preview-view="history" class="preview-chip px-2.5 py-1 rounded-md text-[10px] font-semibold uppercase tracking-wider bg-[#1a1a1a] text-white/80 border border-white/10 cursor-pointer shrink-0">History</button>
+      <button type="button" data-preview-view="library" class="preview-chip px-2.5 py-1 rounded-md text-[10px] font-semibold uppercase tracking-wider bg-[#1a1a1a] text-white/80 border border-white/10 cursor-pointer shrink-0">Library</button>
+      <button type="button" data-preview-view="create" class="preview-chip px-2.5 py-1 rounded-md text-[10px] font-semibold uppercase tracking-wider bg-[#1a1a1a] text-white/80 border border-white/10 cursor-pointer shrink-0">Create</button>
+      <button type="button" data-preview-view="playing" class="preview-chip px-2.5 py-1 rounded-md text-[10px] font-semibold uppercase tracking-wider bg-[#1a1a1a] text-[#00aba9] border border-[#00aba9]/40 cursor-pointer shrink-0">Now Playing</button>
+      <button type="button" data-preview-view="queue" class="preview-chip px-2.5 py-1 rounded-md text-[10px] font-semibold uppercase tracking-wider bg-[#1a1a1a] text-white/80 border border-white/10 cursor-pointer shrink-0">Queue</button>
+      <button type="button" data-preview-view="resize" class="preview-chip px-2.5 py-1 rounded-md text-[10px] font-semibold uppercase tracking-wider bg-[#1a1a1a] text-white/80 border border-white/10 cursor-pointer shrink-0">Resize Tile</button>
+    </div>
 
     <!-- VIEW 1: MIXES (Live Tiles + Dedicated Now Playing Tile + Long-Press Resize) -->
     <section id="view-mixes" class="app-view active-view">
@@ -713,11 +742,11 @@
           <div class="flex items-center gap-3.5">
             <div id="npArtworkBox" class="w-16 h-16 shrink-0 overflow-hidden shadow-xl ring-1 ring-white/25 thumb-14 flex items-center justify-center text-sm font-bold text-white bg-[#d80073]">TW</div>
             <div class="min-w-0 flex-1 overflow-hidden">
-              <div id="npTitleMarquee" class="marquee-wrap no-scroll">
+              <div id="npTitleMarquee" class="marquee-wrap">
                 <h2 id="npTitle" class="marquee-track text-xl sm:text-2xl font-normal text-white leading-tight drop-shadow">Midnight Frequency</h2>
               </div>
-              <div id="npArtistMarquee" class="marquee-wrap no-scroll">
-                <p id="npArtist" class="marquee-track text-sm text-white/85 mt-0.5">The Weeknd</p>
+              <div id="npArtistMarquee" class="marquee-wrap">
+                <p id="npArtist" class="marquee-track text-sm text-white/85">The Weeknd</p>
               </div>
               <p id="npMeta" class="text-[11px] text-white/60 truncate mt-0.5">Pop &bull; 2026</p>
             </div>
@@ -725,12 +754,9 @@
           <div id="npMoods" class="flex flex-wrap gap-1.5"></div>
         </div>
 
-        <!-- Update 12 & 13: Matching dynamic album color on Prev/Next, center Play/Pause removed -->
         <div class="hideable-ui flex items-center justify-around px-3 py-1">
           <button type="button" id="thumbsDownBtn" class="icon-player-btn text-white/75 hover:text-[#d80073]" aria-label="Thumbs Down">
-            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h2.67A2.31 2.31 0 0 1 22 4v7a2 2 0 0 1-2.33 2H17"></path>
-            </svg>
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h2.67A2.31 2.31 0 0 1 22 4v7a2 2 0 0 1-2.33 2H17"></path></svg>
           </button>
           <button type="button" id="prevTrackBtn" class="icon-player-btn" style="color: var(--wave-glow-color, #00aba9);" aria-label="Previous Track">
             <svg class="w-9 h-9" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2.2v12H6zm3.8 6 9.2 6V6z"></path></svg>
@@ -739,15 +765,13 @@
             <svg class="w-9 h-9" viewBox="0 0 24 24" fill="currentColor"><path d="M5 18l9.2-6L5 6v12zM15.8 6v12H18V6h-2.2z"></path></svg>
           </button>
           <button type="button" id="thumbsUpBtn" class="icon-player-btn text-white/75 hover:text-[#60a917]" aria-label="Thumbs Up">
-            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"></path>
-            </svg>
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"></path></svg>
           </button>
         </div>
 
         <div class="hideable-ui pt-1 flex justify-center">
-          <button id="queueOpenHandleBtn" type="button" class="icon-player-btn flex flex-col items-center gap-0.5 text-white/65 hover:text-white" aria-label="Up Next">
-            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"></polyline></svg>
+          <button type="button" id="openQueueFromPlayerBtn" class="icon-player-btn flex flex-col items-center gap-0.5 text-white/65 hover:text-white" aria-label="Up Next">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"></polyline></svg>
             <span class="text-[9px] uppercase tracking-[0.2em] font-semibold">Up Next</span>
           </button>
         </div>
@@ -829,6 +853,41 @@
     (function () {
       const STORAGE_KEY = 'nokia_mixradio_lumia_state_v2';
       const ALL_MOODS = ['Energetic', 'Late Night', 'Focus', 'Chill'];
+      const $ = (id) => document.getElementById(id);
+      const esc = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      const initials = (name) => String(name || 'MR').split(/\s+/).slice(0, 2).map((p) => p[0] || '').join('').toUpperCase() || 'MR';
+      const fmtTime = (sec) => {
+        const s = Math.max(0, Math.floor(Number(sec) || 0));
+        return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+      };
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = $('toastEl');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.remove('opacity-0');
+        el.classList.add('opacity-100');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.remove('opacity-100');
+          el.classList.add('opacity-0');
+        }, 1800);
+      }
+
+      const GLOBAL_GENRES = [
+        { id: 'pop', name: 'Pop', color: '#d80073', artists: ['Taylor Swift', 'Dua Lipa', 'The Weeknd', 'Sabrina Carpenter', 'Ariana Grande'] },
+        { id: 'hip-hop', name: 'Hip-Hop / Rap', color: '#fa6800', artists: ['Kendrick Lamar', 'Drake', 'Travis Scott', 'J. Cole', 'Future'] },
+        { id: 'rock', name: 'Rock', color: '#a20025', artists: ['Foo Fighters', 'Queen', 'Linkin Park', 'Green Day', 'Coldplay'] },
+        { id: 'electronic', name: 'Electronic / Dance', color: '#6a00ff', artists: ['Fred again..', 'Calvin Harris', 'Daft Punk', 'Disclosure', 'Peggy Gou'] },
+        { id: 'rnb', name: 'R&B / Soul', color: '#1ba1e2', artists: ['SZA', 'Frank Ocean', 'Beyonce', 'Usher', 'Daniel Caesar'] },
+        { id: 'latin', name: 'Latin', color: '#fa6800', artists: ['Bad Bunny', 'Karol G', 'Peso Pluma', 'J Balvin', 'Shakira'] },
+        { id: 'country', name: 'Country', color: '#60a917', artists: ['Morgan Wallen', 'Luke Combs', 'Chris Stapleton', 'Zach Bryan', 'Kacey Musgraves'] },
+        { id: 'indie', name: 'Alternative / Indie', color: '#00aba9', artists: ['Tame Impala', 'Arctic Monkeys', 'The 1975', 'Gorillaz', 'Radiohead'] },
+        { id: 'jazz', name: 'Jazz', color: '#464c56', artists: ['Miles Davis', 'John Coltrane', 'Kamasi Washington', 'Robert Glasper', 'Bill Evans'] },
+        { id: 'classical', name: 'Classical', color: '#1ba1e2', artists: ['Ludwig van Beethoven', 'Wolfgang Mozart', 'Johann Sebastian Bach', 'Hans Zimmer', 'Max Richter'] },
+        { id: 'kpop', name: 'K-Pop', color: '#00aba9', artists: ['BTS', 'BLACKPINK', 'NewJeans', 'Stray Kids', 'TWICE'] },
+        { id: 'afrobeats', name: 'Afrobeats', color: '#e3c800', artists: ['Burna Boy', 'Wizkid', 'Tems', 'Rema', 'Davido'] }
+      ];
 
       const DEFAULT_TRACKS = [
         { id: 't1', title: 'Midnight Frequency (Extended Late-Night Analog Mix)', artist: 'The Weeknd', genre: 'Pop', year: 2026, color: '#d80073', duration: 222, moods: ['Late Night'], isLocal: true },
@@ -848,66 +907,114 @@
         { id: 'mix-throwbacks', name: 'Throwbacks', subtitle: 'Classic cuts before 2005', color: '#d80073', span: 1, type: 'system' }
       ];
 
-      const GLOBAL_GENRES = [
-        { id: 'pop', name: 'Pop', color: '#d80073', artists: ['Taylor Swift', 'Dua Lipa', 'The Weeknd', 'Sabrina Carpenter', 'Ariana Grande', 'Billie Eilish'] },
-        { id: 'hip-hop', name: 'Hip-Hop / Rap', color: '#fa6800', artists: ['Kendrick Lamar', 'Drake', 'Travis Scott', 'J. Cole', 'Future', 'Tyler, The Creator'] },
-        { id: 'rock', name: 'Rock', color: '#a20025', artists: ['Foo Fighters', 'Queen', 'Linkin Park', 'Green Day', 'Muse', 'Coldplay'] },
-        { id: 'electronic', name: 'Electronic / Dance', color: '#6a00ff', artists: ['Fred again..', 'Calvin Harris', 'Daft Punk', 'Disclosure', 'Avicii', 'Deadmau5'] },
-        { id: 'rnb', name: 'R&B / Soul', color: '#1ba1e2', artists: ['SZA', 'Frank Ocean', 'Beyoncé', 'Usher', 'Daniel Caesar', 'Alicia Keys'] },
-        { id: 'latin', name: 'Latin', color: '#fa6800', artists: ['Bad Bunny', 'Karol G', 'Peso Pluma', 'J Balvin', 'Shakira', 'Rosalía'] },
-        { id: 'country', name: 'Country', color: '#60a917', artists: ['Morgan Wallen', 'Luke Combs', 'Chris Stapleton', 'Zach Bryan', 'Carrie Underwood', 'Dolly Parton'] },
-        { id: 'indie', name: 'Alternative / Indie', color: '#00aba9', artists: ['Tame Impala', 'Arctic Monkeys', 'The 1975', 'Gorillaz', 'Radiohead', 'Lana Del Rey'] },
-        { id: 'jazz', name: 'Jazz', color: '#464c56', artists: ['Miles Davis', 'John Coltrane', 'Bill Evans', 'Ella Fitzgerald', 'Herbie Hancock', 'Nina Simone'] },
-        { id: 'classical', name: 'Classical', color: '#1ba1e2', artists: ['Ludwig van Beethoven', 'Wolfgang Mozart', 'Hans Zimmer', 'Max Richter', 'Ludovico Einaudi'] },
-        { id: 'kpop', name: 'K-Pop', color: '#00aba9', artists: ['BTS', 'BLACKPINK', 'NewJeans', 'Stray Kids', 'TWICE', 'SEVENTEEN'] },
-        { id: 'afrobeats', name: 'Afrobeats', color: '#e3c800', artists: ['Burna Boy', 'Wizkid', 'Tems', 'Rema', 'Davido', 'Ayra Starr'] }
-      ];
-
       const artistImgCache = {};
       const state = {
-        tracks: DEFAULT_TRACKS.map(t => Object.assign({}, t)),
+        tracks: DEFAULT_TRACKS.slice(),
         customMixes: [],
         tileSizes: {},
         flippedIds: new Set(),
         autoFlip: true,
         activeTab: 'mixes',
-        previewMixId: null,
+        previewMixId: 'mix-play-me',
+        activeMix: SYSTEM_MIXES[0],
+        queue: DEFAULT_TRACKS.map((t) => ({ track: t, reason: 'library' })),
+        queueIndex: 0,
+        currentTime: 84,
+        isPlaying: false,
+        playerOpen: false,
+        controlsHidden: false,
         selectedGenreId: null,
         seedSlots: [null, null, null, null, null],
-        activeMix: SYSTEM_MIXES[0],
-        queue: DEFAULT_TRACKS.map(t => ({ track: Object.assign({}, t), reason: 'play me' })),
-        queueIndex: 0,
-        isPlaying: false,
-        currentTime: 0,
-        controlsHidden: false,
+        lastTrack: Object.assign({ mixName: 'Play Me' }, DEFAULT_TRACKS[0]),
         playHistory: [
-          { trackId: 't1', title: 'Midnight Frequency (Extended Late-Night Analog Mix)', artist: 'The Weeknd', genre: 'Pop', color: '#d80073', dateKey: '2026-12-22', playedAt: '10:42 PM' },
-          { trackId: 't2', title: 'Solaris Pulse', artist: 'Daft Punk', genre: 'Electronic / Dance', color: '#6a00ff', dateKey: '2026-12-22', playedAt: '10:38 PM' },
+          { trackId: 't1', title: DEFAULT_TRACKS[0].title, artist: 'The Weeknd', genre: 'Pop', color: '#d80073', dateKey: '2026-12-23', playedAt: '12:40 AM' },
+          { trackId: 't2', title: 'Solaris Pulse', artist: 'Daft Punk', genre: 'Electronic / Dance', color: '#6a00ff', dateKey: '2026-12-23', playedAt: '12:31 AM' },
           { trackId: 't5', title: 'Analog Anthem', artist: 'Linkin Park', genre: 'Rock', color: '#a20025', dateKey: '2026-12-04', playedAt: '6:20 PM' }
         ],
         playCounts: {
-          'the weeknd::midnight frequency (extended late-night analog mix)': 14,
-          'daft punk::solaris pulse': 9,
-          'linkin park::analog anthem': 18
-        },
-        lastTrack: null
+          'the weeknd::midnight frequency (extended late-night analog mix)': 7,
+          'daft punk::solaris pulse': 4,
+          'linkin park::analog anthem': 9
+        }
       };
 
-      const $ = id => document.getElementById(id);
-      const esc = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-      const initials = s => String(s || 'MR').split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase();
-      const fmtTime = sec => {
-        const s = Math.max(0, Math.floor(sec || 0));
-        return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
-      };
+      function syncPreviewChips() {
+        const current = $('queueDrawerBackdrop').classList.contains('open')
+          ? 'queue'
+          : ($('tileMenuBackdrop').classList.contains('open')
+            ? 'resize'
+            : (state.playerOpen
+              ? 'playing'
+              : (state.activeTab === 'mix-detail' && state.previewMixId === 'mix-recent' ? 'recent' : state.activeTab)));
+        document.querySelectorAll('.preview-chip').forEach((chip) => {
+          const on = chip.dataset.previewView === current;
+          chip.className = 'preview-chip px-2.5 py-1 rounded-md text-[10px] font-semibold uppercase tracking-wider border cursor-pointer shrink-0 ' +
+            (on ? 'bg-[#00aba9] text-black border-[#00aba9]' : 'bg-[#1a1a1a] text-white/80 border-white/10 hover:border-[#00aba9]/60');
+        });
+      }
 
-      function showToast(msg) {
-        const el = $('toastEl');
-        if (!el) return;
-        el.textContent = msg;
-        el.style.opacity = '1';
-        clearTimeout(showToast._t);
-        showToast._t = setTimeout(() => { el.style.opacity = '0'; }, 1800);
+      function resetPlayerCardInline() {
+        const card = $('view-playing');
+        const scrim = $('playerScrim');
+        if (!card || !scrim) return;
+        card.classList.remove('is-dragging');
+        card.style.transform = '';
+        card.style.opacity = '';
+        card.style.borderRadius = '';
+        scrim.style.opacity = '';
+      }
+
+      function openPlayerCard() {
+        const card = $('view-playing');
+        const scrim = $('playerScrim');
+        if (!card || !scrim) return;
+        resetPlayerCardInline();
+        card.classList.add('is-open');
+        scrim.classList.add('is-open');
+        state.playerOpen = true;
+        renderNowPlaying();
+      }
+
+      function closePlayerCard() {
+        const card = $('view-playing');
+        const scrim = $('playerScrim');
+        if (!card || !scrim) return;
+        resetPlayerCardInline();
+        card.classList.remove('is-open');
+        scrim.classList.remove('is-open');
+        state.playerOpen = false;
+      }
+
+      function switchTab(id) {
+        if (id === 'playing') {
+          openPlayerCard();
+          return;
+        }
+        if (state.playerOpen) {
+          closePlayerCard();
+        }
+        if (id === 'recent') {
+          state.previewMixId = 'mix-recent';
+          id = 'mix-detail';
+        }
+        state.activeTab = id;
+        ['mixes', 'mix-detail', 'mixradio', 'history', 'library', 'create'].forEach(t => {
+          const el = $('view-' + t);
+          if (el) el.classList.toggle('active-view', t === id);
+        });
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          const active = btn.dataset.tab === id || (id === 'mix-detail' && state.previewMixId === 'mix-recent' && btn.dataset.tab === 'recent');
+          btn.classList.toggle('text-white', active);
+          btn.classList.toggle('font-normal', active);
+          btn.classList.toggle('text-[#5c5c5c]', !active);
+          btn.classList.toggle('font-light', !active);
+        });
+        if (id === 'mixes') renderMixesGrid();
+        if (id === 'mix-detail') renderMixDetail();
+        if (id === 'mixradio') renderMixRadio();
+        if (id === 'history') renderHistory();
+        if (id === 'library') renderLibrary();
+        syncPreviewChips();
       }
 
       // Rotating short-form tips under the horizontal nav row
@@ -1435,20 +1542,121 @@
 
       // Wire navigation
       document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
-      $('miniOpenPlayingBtn').addEventListener('click', () => switchTab('playing'));
+      document.querySelectorAll('.preview-chip').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          const v = chip.dataset.previewView;
+          $('queueDrawerBackdrop').classList.remove('open');
+          $('tileMenuBackdrop').classList.remove('open');
+          if (v === 'queue') {
+            openPlayerCard();
+            $('queueDrawerBackdrop').classList.add('open');
+            syncPreviewChips();
+            return;
+          }
+          if (v === 'resize') {
+            closePlayerCard();
+            switchTab('mixes');
+            activeResizeId = 'hub-now-playing';
+            $('menuTileName').textContent = 'Now Playing';
+            $('tileMenuBackdrop').classList.add('open');
+            syncPreviewChips();
+            return;
+          }
+          switchTab(v);
+        });
+      });
+      $('openQueueFromPlayerBtn').addEventListener('click', () => {
+        $('queueDrawerBackdrop').classList.add('open');
+        syncPreviewChips();
+      });
+      $('closeQueueBtn').addEventListener('click', () => {
+        $('queueDrawerBackdrop').classList.remove('open');
+        syncPreviewChips();
+      });
+      $('miniOpenPlayingBtn').addEventListener('click', openPlayerCard);
       $('miniPlayPauseBtn').addEventListener('click', togglePlayPause);
-      $('collapsePlayerBtn').addEventListener('click', () => switchTab('mixes'));
+      $('collapsePlayerBtn').addEventListener('click', () => { closePlayerCard(); syncPreviewChips(); });
+      $('playerScrim').addEventListener('click', () => { closePlayerCard(); syncPreviewChips(); });
       $('backFromDetailBtn').addEventListener('click', () => switchTab('mixes'));
-      $('backToGenresBtn').addEventListener('click', () => { state.selectedGenreId = null; renderMixRadio(); });
-      $('prevTrackBtn').addEventListener('click', () => skipTrack(-1));
-      $('nextTrackBtn').addEventListener('click', () => skipTrack(1));
-      $('queueOpenHandleBtn').addEventListener('click', () => $('queueDrawerBackdrop').classList.add('open'));
-      $('closeQueueBtn').addEventListener('click', () => $('queueDrawerBackdrop').classList.remove('open'));
-      $('queueDrawerBackdrop').addEventListener('click', e => { if (e.target === $('queueDrawerBackdrop')) $('queueDrawerBackdrop').classList.remove('open'); });
-      $('librarySearchInput').addEventListener('input', renderLibrary);
-      $('toggleAutoFlipBtn').addEventListener('click', () => {
-        state.autoFlip = !state.autoFlip;
-        $('toggleAutoFlipBtn').textContent = 'Auto Flip: ' + (state.autoFlip ? 'ON' : 'OFF');
+
+      // Interactive swipe-UP on mini-player to pull the rounded Now Playing card upward
+      let upStartY = null;
+      let upDragging = false;
+      $('miniPlayerBar').addEventListener('pointerdown', e => {
+        if (state.playerOpen || e.target.closest('#miniPlayPauseBtn')) return;
+        upStartY = e.clientY;
+        upDragging = false;
+        const card = $('view-playing');
+        const scrim = $('playerScrim');
+        const baseOffset = window.innerHeight * 0.62;
+        const onMove = ev => {
+          if (upStartY === null) return;
+          const dyUp = upStartY - ev.clientY;
+          if (dyUp > 8) {
+            upDragging = true;
+            const p = Math.min(1, dyUp / 280);
+            const ty = baseOffset * (1 - p);
+            const sc = 0.84 + p * 0.16;
+            const br = 26 * (1 - p);
+            card.classList.add('is-dragging');
+            card.style.transform = 'translate3d(0, ' + ty.toFixed(1) + 'px, 0) scale(' + sc.toFixed(3) + ')';
+            card.style.opacity = String(p.toFixed(3));
+            card.style.borderRadius = br.toFixed(1) + 'px';
+            scrim.style.opacity = String(p.toFixed(3));
+          }
+        };
+        const onUp = ev => {
+          const dyUp = upStartY - ev.clientY;
+          upStartY = null;
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+          if (upDragging) {
+            if (dyUp > 75) openPlayerCard();
+            else closePlayerCard();
+          }
+          upDragging = false;
+        };
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+      });
+
+      // Interactive swipe-DOWN on the Now Playing card to shrink & slide it back down
+      let downStartY = null;
+      let downDragging = false;
+      $('view-playing').addEventListener('pointerdown', e => {
+        if (!state.playerOpen || e.target.closest('button') || e.target.closest('#waveProgressBar')) return;
+        downStartY = e.clientY;
+        downDragging = false;
+        const card = $('view-playing');
+        const scrim = $('playerScrim');
+        const onMove = ev => {
+          if (downStartY === null) return;
+          const dy = ev.clientY - downStartY;
+          if (dy > 10) {
+            downDragging = true;
+            const p = Math.min(1, dy / 280);
+            const sc = 1 - p * 0.16;
+            const br = p * 26;
+            card.classList.add('is-dragging');
+            card.style.transform = 'translate3d(0, ' + (dy * 0.82).toFixed(1) + 'px, 0) scale(' + sc.toFixed(3) + ')';
+            card.style.opacity = String((1 - p * 0.42).toFixed(3));
+            card.style.borderRadius = br.toFixed(1) + 'px';
+            scrim.style.opacity = String((1 - p).toFixed(3));
+          }
+        };
+        const onUp = ev => {
+          const dy = ev.clientY - downStartY;
+          downStartY = null;
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+          if (downDragging) {
+            if (dy > 90) closePlayerCard();
+            else openPlayerCard();
+          }
+          downDragging = false;
+        };
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
       });
 
       // Clicking the rotating tip opens that section with its callout instructions
@@ -1712,7 +1920,7 @@
 
       // Initialize
       loadState();
-      renderMixesGrid();
+      switchTab('mixes');
       renderNowPlaying();
     })();
   </script>
