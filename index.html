@@ -3683,9 +3683,10 @@
 
           if (foreground) {
             foreground.classList.remove('is-dragging');
-            foreground.style.transition = 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease';
+            foreground.style.transition = 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease, filter 180ms ease';
             foreground.style.transform = 'translate3d(0, 0, 0) scale(1)';
             foreground.style.opacity = '1';
+            foreground.style.filter = 'none';
             foreground.style.visibility = 'visible';
             foreground.style.boxShadow = 'none';
             foreground.style.outline = 'none';
@@ -3704,10 +3705,12 @@
           const progress = Math.min(1, Math.abs(dx) / 140);
           const tilt = Math.max(-4, Math.min(4, dx * 0.025));
           const liftScale = 0.985 - progress * 0.025;
+          const blurPx = (progress * 8).toFixed(1);
           const activeGlow = state.waveColor || darkenHex((state.activeMix && state.activeMix.color) || '#00aba9', 0.62);
           foreground.classList.add('is-dragging');
           foreground.style.transform = 'translate3d(' + damped.toFixed(1) + 'px, -' + (progress * 10).toFixed(1) + 'px, 0) scale(' + liftScale.toFixed(3) + ') rotate(' + tilt.toFixed(2) + 'deg)';
           foreground.style.opacity = String((1 - progress * 0.16).toFixed(3));
+          foreground.style.filter = 'blur(' + blurPx + 'px)';
           foreground.style.outline = '4px solid ' + activeGlow;
           foreground.style.boxShadow = '0 18px 42px rgba(0, 0, 0, ' + (0.28 + progress * 0.3).toFixed(2) + '), 0 0 24px ' + activeGlow;
           if (dx > 12) {
@@ -3738,9 +3741,10 @@
           // 1) Quickly slide the card partway to reveal the peek preview underneath, keeping its tilt
           if (foreground) {
             foreground.classList.remove('is-dragging');
-            foreground.style.transition = 'transform 160ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease';
+            foreground.style.transition = 'transform 160ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease, filter 160ms ease';
             foreground.style.transform = 'translate3d(' + peekX + 'px, -8px, 0) scale(0.96) rotate(' + peekTilt + 'deg)';
             foreground.style.opacity = '0.35';
+            foreground.style.filter = 'blur(8px)';
           }
           if (previewLayer) {
             previewLayer.style.opacity = '1';
@@ -3753,9 +3757,10 @@
           swipeTimer = setTimeout(function () {
             // 3) Finish sliding the previous card cleanly off-screen with continuous tilt
             if (foreground) {
-              foreground.style.transition = 'transform 140ms cubic-bezier(0.4, 0, 1, 1), opacity 130ms ease';
+              foreground.style.transition = 'transform 140ms cubic-bezier(0.4, 0, 1, 1), opacity 130ms ease, filter 140ms ease';
               foreground.style.transform = 'translate3d(' + exitX + 'px, -10px, 0) scale(0.94) rotate(' + exitTilt + 'deg)';
               foreground.style.opacity = '0';
+              foreground.style.filter = 'blur(12px)';
             }
 
             swipeTimer = setTimeout(function () {
@@ -3780,13 +3785,15 @@
                 foreground.style.transition = 'none';
                 foreground.style.transform = 'translate3d(' + (-exitX * 0.22) + 'px, 0, 0) scale(0.98)';
                 foreground.style.opacity = '0';
+                foreground.style.filter = 'blur(6px)';
                 foreground.style.visibility = 'visible';
 
                 void foreground.offsetWidth; // Force reflow for Android Chrome
 
-                foreground.style.transition = 'transform 160ms cubic-bezier(0.22, 1, 0.36, 1), opacity 150ms ease';
+                foreground.style.transition = 'transform 160ms cubic-bezier(0.22, 1, 0.36, 1), opacity 150ms ease, filter 160ms ease';
                 foreground.style.transform = 'translate3d(0, 0, 0) scale(1)';
                 foreground.style.opacity = '1';
+                foreground.style.filter = 'blur(0px)';
               }
 
               // Hard safety net: release lock & restore UI even if CSS transitionend never fires
@@ -3795,6 +3802,7 @@
                 if (foreground) {
                   foreground.style.transform = 'translate3d(0, 0, 0) scale(1)';
                   foreground.style.opacity = '1';
+                  foreground.style.filter = 'none';
                   foreground.style.visibility = 'visible';
                   foreground.style.outline = 'none';
                   foreground.style.boxShadow = 'none';
