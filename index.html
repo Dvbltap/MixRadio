@@ -512,6 +512,88 @@
       opacity: 1;
       transform: translate(-50%, 0);
     }
+
+    /* MixRadio Poker Hand Artist Selector */
+    .poker-hand {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      height: 235px;
+      margin: 1rem 0 1.25rem;
+      perspective: 1000px;
+      touch-action: none;
+    }
+
+    .poker-card {
+      position: absolute;
+      width: 118px;
+      height: 168px;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 2px solid rgba(255, 255, 255, 0.22);
+      background: #1a1a22;
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.55);
+      cursor: grab;
+      user-select: none;
+      -webkit-user-select: none;
+      transform-origin: center 140%;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease, opacity 0.2s ease;
+    }
+
+    .poker-card:active {
+      cursor: grabbing;
+    }
+
+    .poker-card:hover {
+      z-index: 40 !important;
+      border-color: #00aba9;
+      box-shadow: 0 20px 38px rgba(0, 0, 0, 0.7), 0 0 18px rgba(0, 171, 169, 0.45);
+    }
+
+    .poker-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+    }
+
+    .poker-card-scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0.08) 0%, rgba(0, 0, 0, 0.32) 55%, rgba(0, 0, 0, 0.92) 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 8px;
+      pointer-events: none;
+    }
+
+    .seed-slot {
+      position: relative;
+      height: 92px;
+      border-radius: 12px;
+      border: 2px dashed rgba(255, 255, 255, 0.24);
+      background: rgba(255, 255, 255, 0.03);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .seed-slot.drag-over {
+      border-color: #00aba9;
+      background: rgba(0, 171, 169, 0.14);
+      transform: scale(1.04);
+    }
+
+    .seed-slot.filled {
+      border-style: solid;
+      border-color: #00aba9;
+      box-shadow: 0 0 12px rgba(0, 171, 169, 0.28);
+    }
   </style>
 </head>
 <body class="min-h-screen bg-[#121212] text-white antialiased selection:bg-[#00aba9] selection:text-black">
@@ -777,21 +859,35 @@
           <div id="mixradioDetailHeader" class="p-4 mb-3 text-white bg-[#00aba9] rounded-xl">
             <p class="text-[10px] uppercase tracking-[0.15em] text-white/85 font-semibold">MixRadio Genre</p>
             <h2 id="mixradioDetailTitle" class="text-2xl font-normal leading-tight mt-0.5">Pop</h2>
-            <p class="text-xs text-white/85 mt-1">Select up to 5 seed artists to build your algorithmic mix</p>
+            <p class="text-xs text-white/85 mt-1">Grab &amp; drag a card (or tap it) into one of the 5 outlined slots below.</p>
           </div>
 
-          <div class="p-3 mb-4 bg-[#1a1a1a] border border-white/10 rounded-xl space-y-2.5">
+          <!-- Fanned Poker Hand (Strictly 5 active cards) -->
+          <div id="pokerHand" class="poker-hand" aria-label="Grabbable artist cards"></div>
+          <div class="flex justify-center mt-1 mb-2">
+            <button
+              type="button"
+              id="reshuffleDeckBtn"
+              class="px-4 py-1.5 bg-[#1a1a1a] hover:bg-[#252525] text-[#00aba9] border border-[#00aba9]/40 rounded-full text-[11px] font-semibold uppercase tracking-wider transition cursor-pointer shadow-md"
+            >
+              Reshuffle Deck
+            </button>
+          </div>
+          <p id="pokerSuggestionBanner" class="text-[11px] text-[#00aba9] text-center min-h-[20px] mt-1 mb-4 font-medium"></p>
+
+          <!-- 5 Outlined Seed Artist Slots -->
+          <div class="p-3.5 mb-4 bg-[#1a1a1a] border border-white/10 rounded-xl space-y-3 mt-4">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-[10px] uppercase tracking-[0.14em] text-[#a6a6a6] font-semibold">Selected Seed Artists</span>
+              <span class="text-[10px] uppercase tracking-[0.14em] text-[#a6a6a6] font-semibold">Seed Artist Slots (5 max)</span>
               <button
                 type="button"
                 id="clearSelectedArtistsBtn"
                 class="text-[10px] uppercase tracking-wider text-[#9c9c9c] hover:text-white cursor-pointer bg-transparent border-0"
               >
-                Clear
+                Clear All
               </button>
             </div>
-            <div id="selectedArtistsChips" class="flex flex-wrap gap-1.5 min-h-[26px]"></div>
+            <div id="selectedArtistsSlots" class="grid grid-cols-5 gap-2"></div>
             <button
               type="button"
               id="generateAlgorithmicMixBtn"
@@ -807,15 +903,8 @@
               YT Radio (5 Seeds) &nearr;
             </button>
             <p class="text-[10px] text-[#8e8e8e] leading-relaxed">
-              Direct browser queries to YouTube Music&apos;s private API are blocked by OAuth/CORS, so this client-side similarity graph simulates YouTube Music&apos;s related-artist expansion alongside one-click &ldquo;YT Radio&rdquo; deep-links.
+              Tap a filled slot to return that artist back to the deck. Selecting an artist replaces it in-place with an algorithmically similar artist.
             </p>
-          </div>
-
-          <div id="mixradioArtistsGrid" class="grid grid-cols-2 gap-2 mb-4"></div>
-
-          <div id="extraLocalArtistsSection" style="display:none" class="mt-4 pt-3 border-t border-[#242424]">
-            <p class="text-[10px] uppercase tracking-[0.14em] text-[#60a917] font-semibold mb-2">More Artists in Your Library</p>
-            <div id="extraLocalArtistsGrid" class="grid grid-cols-2 gap-2"></div>
           </div>
         </div>
       </section>
@@ -1485,6 +1574,11 @@
         editingMixId: null,
         selectedGenreId: null,
         selectedArtists: [],
+        pokerDeck: [],
+        pokerReserve: [],
+        pokerDeckGenreId: null,
+        pokerNote: '',
+        pokerSuggestedSet: new Set(),
         queue: [],
         queueIndex: -1,
         pendingNextIdx: null,
@@ -1546,6 +1640,287 @@
         }
         if (state.queueOpen) {
           requestAnimationFrame(scrollQueueToCurrent);
+        }
+      }
+
+      function getPokerMasterPool(genre) {
+        if (!genre) return [];
+        const seen = new Set();
+        const pool = [];
+        const add = function (name, tag, color) {
+          if (!name || seen.has(name.toLowerCase())) return;
+          seen.add(name.toLowerCase());
+          const inLib = artistMatchesLibrary(name).some(function (t) { return Boolean(t.fileBlob); });
+          pool.push({
+            name: name,
+            tag: inLib ? 'in library' : (tag || 'catalog'),
+            color: color || METRO_COLORS[pool.length % METRO_COLORS.length]
+          });
+        };
+        (genre.artists || []).forEach(function (a) { add(a, 'catalog', genre.color); });
+        (genre.artists || []).forEach(function (a) {
+          (YT_MUSIC_SIMILAR_ARTISTS[a] || []).forEach(function (sim) { add(sim, 'suggested'); });
+        });
+        state.tracks.forEach(function (t) {
+          if (t && t.fileBlob && (t.genre || '').toLowerCase() === genre.name.toLowerCase() && t.artist) {
+            add(t.artist, 'in library', t.color || genre.color);
+          }
+        });
+        return pool;
+      }
+
+      function initPokerDeckForGenre(genre) {
+        const pool = getPokerMasterPool(genre);
+        const selectedLower = new Set((state.selectedArtists || []).map(function (n) { return n.toLowerCase(); }));
+        const available = pool.filter(function (a) { return !selectedLower.has(a.name.toLowerCase()); });
+        state.pokerDeck = available.slice(0, 5);
+        state.pokerReserve = available.slice(5);
+        state.pokerDeckGenreId = genre.id;
+        state.pokerNote = '';
+        state.pokerSuggestedSet = new Set();
+      }
+
+      function hydratePokerArtistImage(artistName, imgEl, fallbackColor) {
+        if (!artistName || !imgEl) return;
+        if (artistBackdropCache[artistName]) {
+          imgEl.src = artistBackdropCache[artistName];
+          return;
+        }
+        fetch('https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(artistName))
+          .then(function (resp) { return resp && resp.ok ? resp.json() : null; })
+          .then(function (data) {
+            const url = (data && data.thumbnail && data.thumbnail.source) || (data && data.originalimage && data.originalimage.source);
+            if (url && /^https?:\/\//i.test(url)) {
+              artistBackdropCache[artistName] = url;
+              imgEl.src = url;
+            }
+          })
+          .catch(function () {
+            if (!imgEl.getAttribute('src')) {
+              const hex = String(fallbackColor || '#00aba9').replace('#', '');
+              imgEl.src = 'https://placehold.co/240x340/' + hex + '/ffffff?text=' + encodeURIComponent(artistName);
+            }
+          });
+      }
+
+      function selectPokerArtist(deckIdx, genre) {
+        const artist = state.pokerDeck[deckIdx];
+        if (!artist || state.selectedArtists.length >= 5) {
+          if (state.selectedArtists.length >= 5) showToast('Maximum 5 seed artists');
+          return;
+        }
+        if (state.selectedArtists.indexOf(artist.name) !== -1) return;
+        state.selectedArtists.push(artist.name);
+
+        const currentNames = new Set(
+          state.selectedArtists.map(function (n) { return n.toLowerCase(); })
+            .concat(state.pokerDeck.map(function (a) { return a && a.name ? a.name.toLowerCase() : ''; }))
+        );
+
+        const simNames = YT_MUSIC_SIMILAR_ARTISTS[artist.name] || [];
+        let replacement = null;
+        for (let i = 0; i < simNames.length; i++) {
+          const cand = simNames[i];
+          if (!currentNames.has(cand.toLowerCase())) {
+            const inLib = artistMatchesLibrary(cand).some(function (t) { return Boolean(t.fileBlob); });
+            replacement = {
+              name: cand,
+              tag: inLib ? 'in library' : 'suggested',
+              color: METRO_COLORS[Math.abs(cand.length) % METRO_COLORS.length]
+            };
+            state.pokerSuggestedSet.add(cand);
+            break;
+          }
+        }
+        if (!replacement) {
+          const backupIdx = state.pokerReserve.findIndex(function (a) { return !currentNames.has(a.name.toLowerCase()); });
+          if (backupIdx !== -1) replacement = state.pokerReserve.splice(backupIdx, 1)[0];
+        }
+
+        if (replacement) {
+          state.pokerDeck.splice(deckIdx, 1, replacement);
+          state.pokerNote = 'Replaced "' + artist.name + '" with "' + replacement.name + '"';
+        } else {
+          state.pokerDeck.splice(deckIdx, 1);
+          state.pokerNote = 'Selected "' + artist.name + '"';
+        }
+        renderMixRadio();
+      }
+
+      function removePokerSlot(slotIdx) {
+        const removedName = state.selectedArtists[slotIdx];
+        if (!removedName) return;
+        state.selectedArtists.splice(slotIdx, 1);
+
+        if (state.pokerDeck.length >= 5) {
+          const bumped = state.pokerDeck.pop();
+          if (bumped && !state.pokerSuggestedSet.has(bumped.name)) {
+            state.pokerReserve.unshift(bumped);
+          }
+        }
+        const inLib = artistMatchesLibrary(removedName).some(function (t) { return Boolean(t.fileBlob); });
+        state.pokerDeck.unshift({
+          name: removedName,
+          tag: inLib ? 'in library' : 'catalog',
+          color: METRO_COLORS[Math.abs(removedName.length) % METRO_COLORS.length]
+        });
+        state.pokerNote = 'Returned "' + removedName + '" back to the deck';
+        renderMixRadio();
+      }
+
+      function reshufflePokerDeck(genre) {
+        if (!genre) return;
+        const pool = getPokerMasterPool(genre);
+        const pickedLower = new Set(state.selectedArtists.map(function (n) { return n.toLowerCase(); }));
+        const prevDeckLower = new Set(state.pokerDeck.map(function (a) { return a && a.name ? a.name.toLowerCase() : ''; }));
+        const available = pool.filter(function (a) { return !pickedLower.has(a.name.toLowerCase()); });
+        const fresh = available.filter(function (a) { return !prevDeckLower.has(a.name.toLowerCase()); });
+        const source = fresh.length >= 5 ? fresh : available;
+
+        for (let i = source.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = source[i];
+          source[i] = source[j];
+          source[j] = tmp;
+        }
+        state.pokerDeck = source.slice(0, 5);
+        state.pokerReserve = available.filter(function (a) {
+          return !state.pokerDeck.some(function (d) { return d.name === a.name; });
+        });
+        state.pokerNote = 'Reshuffled from ' + available.length + ' available artists!';
+        renderMixRadio();
+      }
+
+      function renderMixRadio() {
+        const gView = $('mixradioGenresView');
+        const dView = $('mixradioDetailView');
+        if (!gView || !dView) return;
+
+        if (!state.selectedGenreId) {
+          gView.style.display = 'block';
+          dView.style.display = 'none';
+          const grid = $('mixradioGenresGrid');
+          if (!grid) return;
+          grid.innerHTML = GLOBAL_GENRES.map(function (g) {
+            return (
+              '<button type="button" data-mr-genre="' + esc(g.id) + '" class="mr-genre-btn w-full text-left p-4 rounded-xl aspect-[1.2/1] flex flex-col justify-between transition active:scale-[0.98] cursor-pointer border-0" style="background-color:' + esc(g.color) + ';">' +
+                '<span class="text-[10px] uppercase tracking-[0.14em] text-white/90 font-semibold">' + g.artists.length + ' artists</span>' +
+                '<div class="min-w-0">' +
+                  '<h3 class="text-lg font-normal text-white leading-tight truncate">' + esc(g.name) + '</h3>' +
+                  '<p class="text-[10px] text-white/85 truncate mt-0.5">' + esc(g.artists.slice(0, 2).join(', ')) + '</p>' +
+                '</div>' +
+              '</button>'
+            );
+          }).join('');
+          return;
+        }
+
+        const genre = GLOBAL_GENRES.find(function (g) { return g.id === state.selectedGenreId; });
+        if (!genre) { state.selectedGenreId = null; renderMixRadio(); return; }
+
+        if (state.pokerDeckGenreId !== genre.id || !state.pokerDeck.length) {
+          initPokerDeckForGenre(genre);
+        }
+
+        gView.style.display = 'none';
+        dView.style.display = 'block';
+
+        const dHdr = $('mixradioDetailHeader');
+        if (dHdr) dHdr.style.backgroundColor = genre.color;
+        const dTitle = $('mixradioDetailTitle');
+        if (dTitle) dTitle.textContent = genre.name;
+        const counter = $('selectedArtistsCounter');
+        if (counter) counter.textContent = state.selectedArtists.length + ' / 5 selected';
+        const genBtn = $('generateAlgorithmicMixBtn');
+        if (genBtn) {
+          genBtn.disabled = state.selectedArtists.length === 0;
+          genBtn.textContent = state.editingMixId ? 'Save Mix Changes' : 'Generate Algorithmic Mix';
+        }
+        const ytLaunch = $('launchYouTubeMusicBtn');
+        if (ytLaunch) ytLaunch.disabled = state.selectedArtists.length === 0;
+
+        const noteEl = $('pokerSuggestionBanner');
+        if (noteEl) noteEl.textContent = state.pokerNote || '';
+
+        // Render fanned poker hand (strictly max 5 active cards)
+        const handEl = $('pokerHand');
+        if (handEl) {
+          const total = state.pokerDeck.length;
+          const mid = (total - 1) / 2;
+          const spread = 44;
+          const stepAngle = 8;
+          handEl.innerHTML = '';
+
+          state.pokerDeck.forEach(function (artist, i) {
+            const offset = i - mid;
+            const angle = offset * stepAngle;
+            const tx = offset * spread;
+            const ty = Math.abs(offset) * 8;
+            const hex = String(artist.color || '#00aba9').replace('#', '');
+            const placeholderUrl = 'https://placehold.co/240x340/' + hex + '/ffffff?text=' + encodeURIComponent(artist.name);
+
+            const card = document.createElement('div');
+            card.className = 'poker-card';
+            card.style.zIndex = String(10 + i);
+            card.style.transform = 'translateX(' + tx + 'px) translateY(' + ty + 'px) rotate(' + angle + 'deg)';
+            card.draggable = true;
+
+            const img = document.createElement('img');
+            img.src = artistBackdropCache[artist.name] || placeholderUrl;
+            img.alt = artist.name;
+            card.appendChild(img);
+
+            const badgeClass =
+              artist.tag === 'in library'
+                ? 'bg-[#60a917]/80 text-black font-bold'
+                : artist.tag === 'suggested'
+                  ? 'bg-[#00aba9]/90 text-black font-bold'
+                  : 'bg-black/60 text-white/90';
+
+            const scrim = document.createElement('div');
+            scrim.className = 'poker-card-scrim';
+            scrim.innerHTML =
+              '<span class="self-start text-[8px] uppercase tracking-wider px-1.5 py-0.5 rounded ' + badgeClass + '">' +
+                esc(artist.tag) +
+              '</span>' +
+              '<p class="text-xs font-semibold text-white leading-tight drop-shadow">' + esc(artist.name) + '</p>';
+            card.appendChild(scrim);
+
+            if (!artistBackdropCache[artist.name]) {
+              hydratePokerArtistImage(artist.name, img, artist.color);
+            }
+
+            card.addEventListener('click', function () { selectPokerArtist(i, genre); });
+            card.addEventListener('dragstart', function (e) {
+              if (e.dataTransfer) e.dataTransfer.setData('text/plain', String(i));
+            });
+
+            handEl.appendChild(card);
+          });
+        }
+
+        // Render 5 outlined seed artist slots
+        const slotsEl = $('selectedArtistsSlots');
+        if (slotsEl) {
+          let html = '';
+          for (let idx = 0; idx < 5; idx++) {
+            const artistName = state.selectedArtists[idx];
+            if (!artistName) {
+              html += '<div class="seed-slot" data-slot-idx="' + idx + '"><span class="text-[10px] font-semibold text-white/30">' + (idx + 1) + '</span></div>';
+            } else {
+              const color = METRO_COLORS[Math.abs(artistName.length) % METRO_COLORS.length];
+              const hex = color.replace('#', '');
+              const imgUrl = artistBackdropCache[artistName] || ('https://placehold.co/180x220/' + hex + '/ffffff?text=' + encodeURIComponent(artistName));
+              html +=
+                '<button type="button" data-remove-slot="' + idx + '" class="seed-slot filled cursor-pointer p-0" title="Tap to return to deck">' +
+                  '<img src="' + esc(imgUrl) + '" alt="' + esc(artistName) + '" class="w-full h-full object-cover" />' +
+                  '<div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent px-1 py-1">' +
+                    '<p class="text-[8px] leading-tight text-white font-semibold truncate">' + esc(artistName) + '</p>' +
+                  '</div>' +
+                '</button>';
+            }
+          }
+          slotsEl.innerHTML = html;
         }
       }
 
@@ -4242,29 +4617,50 @@
           });
         }
         const mrBack = $('mixradioBackBtn');
-        if (mrBack) mrBack.addEventListener('click', function () { state.selectedGenreId = null; state.editingMixId = null; renderMixRadio(); });
+        if (mrBack) mrBack.addEventListener('click', function () { state.selectedGenreId = null; state.editingMixId = null; state.pokerDeckGenreId = null; renderMixRadio(); });
         const mrClear = $('clearSelectedArtistsBtn');
-        if (mrClear) mrClear.addEventListener('click', function () { state.selectedArtists = []; renderMixRadio(); });
-        const mrChips = $('selectedArtistsChips');
-        if (mrChips) {
-          mrChips.addEventListener('click', function (e) {
-            const btn = e.target.closest('[data-remove-artist]');
-            if (!btn) return;
-            state.selectedArtists = state.selectedArtists.filter(function (a) { return a !== btn.getAttribute('data-remove-artist'); });
+        if (mrClear) {
+          mrClear.addEventListener('click', function () {
+            state.selectedArtists = [];
+            const g = GLOBAL_GENRES.find(function (item) { return item.id === state.selectedGenreId; });
+            if (g) initPokerDeckForGenre(g);
             renderMixRadio();
           });
         }
-        const mrDetail = $('mixradioDetailView');
-        if (mrDetail) {
-          mrDetail.addEventListener('click', function (e) {
-            const btn = e.target.closest('[data-toggle-artist]');
+        const mrReshuffle = $('reshuffleDeckBtn');
+        if (mrReshuffle) {
+          mrReshuffle.addEventListener('click', function () {
+            const g = GLOBAL_GENRES.find(function (item) { return item.id === state.selectedGenreId; });
+            if (g) reshufflePokerDeck(g);
+          });
+        }
+        const mrSlots = $('selectedArtistsSlots');
+        if (mrSlots) {
+          mrSlots.addEventListener('dragover', function (e) {
+            const slot = e.target.closest('[data-slot-idx]');
+            if (!slot) return;
+            e.preventDefault();
+            slot.classList.add('drag-over');
+          });
+          mrSlots.addEventListener('dragleave', function (e) {
+            const slot = e.target.closest('[data-slot-idx]');
+            if (slot) slot.classList.remove('drag-over');
+          });
+          mrSlots.addEventListener('drop', function (e) {
+            const slot = e.target.closest('[data-slot-idx]');
+            if (!slot) return;
+            e.preventDefault();
+            slot.classList.remove('drag-over');
+            const deckIdx = parseInt(e.dataTransfer ? e.dataTransfer.getData('text/plain') : '-1', 10);
+            const g = GLOBAL_GENRES.find(function (item) { return item.id === state.selectedGenreId; });
+            if (g && deckIdx >= 0 && deckIdx < state.pokerDeck.length) {
+              selectPokerArtist(deckIdx, g);
+            }
+          });
+          mrSlots.addEventListener('click', function (e) {
+            const btn = e.target.closest('[data-remove-slot]');
             if (!btn) return;
-            const name = btn.getAttribute('data-toggle-artist');
-            const idx = state.selectedArtists.indexOf(name);
-            if (idx !== -1) state.selectedArtists.splice(idx, 1);
-            else if (state.selectedArtists.length >= 5) showToast('Maximum 5 seed artists');
-            else state.selectedArtists.push(name);
-            renderMixRadio();
+            removePokerSlot(parseInt(btn.getAttribute('data-remove-slot'), 10));
           });
         }
         const mrGenBtn = $('generateAlgorithmicMixBtn');
