@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="en" class="dark">
 <head>
@@ -6,7 +7,37 @@
   <title>Nokia MixRadio (Lumia Edition)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    /* Update 7: Card-style Now Playing overlay with dimmed scrim & rounded corners during drag/transition */
+    :root {
+      --bg-app: #121212;
+      --accent-cyan: #00aba9;
+      --wave-glow-color: #00aba9;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-app);
+      color: #ffffff;
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+      overflow-x: hidden;
+    }
+
+    .thumb-14 { border-radius: 14px; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* View visibility */
+    .app-view { display: none; }
+    .app-view.active-view { display: block; }
+    #view-playing.app-view,
+    #view-playing.app-view.active-view { display: flex; }
+
+    /* Update 7: Card-style Now Playing scrim & overlay */
     #playerScrim {
       position: fixed;
       inset: 0;
@@ -18,7 +49,6 @@
       pointer-events: none;
       transition: opacity 280ms ease;
     }
-
     #playerScrim.is-open {
       opacity: 1;
       pointer-events: auto;
@@ -28,7 +58,6 @@
       position: fixed;
       inset: 0;
       z-index: 50;
-      display: flex;
       flex-direction: column;
       justify-content: space-between;
       width: 100vw;
@@ -49,26 +78,14 @@
       will-change: transform, opacity, border-radius;
       touch-action: none;
     }
-
     #view-playing.is-open {
       pointer-events: auto;
       opacity: 1;
-      border-radius: 0px;
+      border-radius: 0;
       border-color: transparent;
       transform: translate3d(0, 0, 0) scale(1);
     }
-
-    #view-playing.is-dragging {
-      transition: none !important;
-    }
-
-    .drag-pill-handle {
-      width: 40px;
-      height: 4px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.35);
-      margin: 0 auto 0.5rem;
-    }
+    #view-playing.is-dragging { transition: none !important; }
 
     .artist-backdrop-img {
       position: absolute;
@@ -83,11 +100,9 @@
       z-index: 0;
       transition: filter 0.35s ease, opacity 0.35s ease;
     }
-
     #view-playing.is-paused .artist-backdrop-img {
       filter: saturate(0.75) contrast(1.02) brightness(0.38);
     }
-
     .artist-backdrop-vignette {
       position: absolute;
       inset: 0;
@@ -97,7 +112,6 @@
         linear-gradient(180deg, rgba(10, 10, 12, 0.84) 0%, rgba(10, 11, 14, 0.36) 42%, rgba(9, 9, 11, 0.96) 100%),
         radial-gradient(circle at 50% 24%, rgba(0, 171, 169, 0.16) 0%, rgba(9, 9, 11, 0.68) 75%);
     }
-
     .player-foreground {
       position: relative;
       z-index: 2;
@@ -108,43 +122,32 @@
       width: 100%;
       max-width: 36rem;
       margin: 0 auto;
-      padding: max(1rem, env(safe-area-inset-top)) 1.25rem max(1.25rem, env(safe-area-inset-bottom));
+      padding: max(0.9rem, env(safe-area-inset-top)) 1.25rem max(1.25rem, env(safe-area-inset-bottom));
     }
-
+    .drag-pill-handle {
+      width: 40px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.35);
+      margin: 0 auto 0.45rem;
+    }
     .icon-player-btn {
       background: transparent !important;
       border: none !important;
-      box-shadow: none !important;
-      outline: none !important;
       padding: 0.35rem;
-      margin: 0;
       color: #ffffff;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: transform 0.16s ease, color 0.25s ease, opacity 0.16s ease;
+      transition: transform 0.16s ease, color 0.25s ease;
     }
-    .icon-player-btn:hover { transform: scale(1.12); }
-    .icon-player-btn:active { transform: scale(0.94); }
+    .icon-player-btn:active { transform: scale(0.92); }
 
     /* Wave progress bar */
-    .wave-progress-wrap {
-      position: relative;
-      width: 100%;
-      height: 36px;
-      cursor: pointer;
-    }
-    .wave-progress-svg {
-      width: 100%;
-      height: 100%;
-      display: block;
-      overflow: visible;
-    }
-    .wave-elapsed-glow {
-      filter: drop-shadow(0 0 5px var(--wave-glow-color, #00aba9));
-      transition: stroke 0.35s ease;
-    }
+    .wave-progress-wrap { position: relative; width: 100%; height: 36px; cursor: pointer; }
+    .wave-progress-svg { width: 100%; height: 100%; display: block; overflow: visible; }
+    .wave-elapsed-glow { filter: drop-shadow(0 0 5px var(--wave-glow-color, #00aba9)); transition: stroke 0.35s ease; }
 
     /* Update 12: Smoothed Like / Dislike animations */
     @keyframes thumbBounce {
@@ -154,10 +157,7 @@
       78% { transform: scale(1.08) rotate(-2deg); }
       100% { transform: scale(1) rotate(0deg); }
     }
-    .thumb-bounce {
-      animation: thumbBounce 0.95s cubic-bezier(0.22, 1, 0.36, 1);
-      will-change: transform;
-    }
+    .thumb-bounce { animation: thumbBounce 0.95s cubic-bezier(0.22, 1, 0.36, 1); will-change: transform; }
 
     @keyframes radiantBurst {
       0% { opacity: 0; transform: translate3d(-50%, -50%, 0) scale(0.35); }
@@ -166,15 +166,9 @@
       100% { opacity: 0; transform: translate3d(-50%, -50%, 0) scale(1.62); }
     }
     .radiant-burst {
-      position: absolute;
-      left: 50%;
-      top: 50%;
-      width: 56px;
-      height: 56px;
-      pointer-events: none;
-      will-change: transform, opacity;
+      position: absolute; left: 50%; top: 50%; width: 56px; height: 56px;
+      pointer-events: none; will-change: transform, opacity; z-index: 10;
       animation: radiantBurst 1.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-      z-index: 10;
     }
 
     @keyframes sadFacePop {
@@ -185,54 +179,24 @@
       100% { opacity: 0; transform: translate3d(-50%, -56px, 0) scale(0.88) rotate(0deg); }
     }
     .sad-face-pop {
-      position: absolute;
-      left: 50%;
-      top: 0;
-      font-size: 22px;
-      line-height: 1;
-      pointer-events: none;
-      will-change: transform, opacity;
+      position: absolute; left: 50%; top: 0; font-size: 22px; line-height: 1;
+      pointer-events: none; will-change: transform, opacity; z-index: 10;
       animation: sadFacePop 1.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-      z-index: 10;
     }
 
     /* Update 12: Double-tap hide controls & slide artwork/metadata down */
-    .np-meta-slide {
-      transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
-      will-change: transform;
-    }
-    .controls-hidden .np-meta-slide {
-      transform: translate3d(0, 108px, 0);
-    }
-    .hideable-ui {
-      transition: opacity 0.28s ease, transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
-      will-change: opacity, transform;
-    }
-    .controls-hidden .hideable-ui {
-      opacity: 0;
-      pointer-events: none;
-      transform: translate3d(0, 18px, 0);
-    }
+    .np-meta-slide { transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1); will-change: transform; }
+    .controls-hidden .np-meta-slide { transform: translate3d(0, 108px, 0); }
+    .hideable-ui { transition: opacity 0.28s ease, transform 0.36s cubic-bezier(0.22, 1, 0.36, 1); will-change: opacity, transform; }
+    .controls-hidden .hideable-ui { opacity: 0; pointer-events: none; transform: translate3d(0, 18px, 0); }
 
     /* Update 13: Lightened Tap-to-Play/Pause Flash */
     #tapStateFlash {
-      position: fixed;
-      left: 50%;
-      top: 42%;
-      transform: translate(-50%, -50%) scale(0.75);
-      z-index: 30;
-      width: 78px;
-      height: 78px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.06);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
+      position: fixed; left: 50%; top: 42%; transform: translate(-50%, -50%) scale(0.75);
+      z-index: 30; width: 78px; height: 78px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
       border: 1px solid rgba(255, 255, 255, 0.12);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      pointer-events: none;
-      opacity: 0;
+      display: flex; align-items: center; justify-content: center; pointer-events: none; opacity: 0;
     }
     @keyframes tapFlashPop {
       0% { opacity: 0; transform: translate(-50%, -50%) scale(0.68); }
@@ -240,177 +204,82 @@
       72% { opacity: 0.3; transform: translate(-50%, -50%) scale(1.04); }
       100% { opacity: 0; transform: translate(-50%, -50%) scale(1.18); }
     }
-    #tapStateFlash.show {
-      animation: tapFlashPop 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
+    #tapStateFlash.show { animation: tapFlashPop 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
 
-    /* Update 9: Auto-scrolling marquee text for Now Playing */
+    /* Update 9: Auto-scrolling marquee text */
     .marquee-wrap {
-      position: relative;
-      width: 100%;
-      overflow: hidden;
-      white-space: nowrap;
+      position: relative; width: 100%; overflow: hidden; white-space: nowrap;
       mask-image: linear-gradient(90deg, transparent 0%, #000 5%, #000 95%, transparent 100%);
       -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 5%, #000 95%, transparent 100%);
     }
-    .marquee-wrap.no-scroll {
-      mask-image: none;
-      -webkit-mask-image: none;
-    }
-    .marquee-track {
-      display: inline-block;
-      will-change: transform;
-    }
+    .marquee-wrap.no-scroll { mask-image: none; -webkit-mask-image: none; }
+    .marquee-track { display: inline-block; will-change: transform; }
     .marquee-wrap.is-scrolling .marquee-track {
       padding-right: 3rem;
       animation: npMarqueeScroll var(--scroll-duration, 10s) linear infinite;
-    }
-    .marquee-wrap.is-scrolling:hover .marquee-track,
-    .marquee-wrap.is-scrolling:active .marquee-track {
-      animation-play-state: paused;
     }
     @keyframes npMarqueeScroll {
       0%, 14% { transform: translate3d(0, 0, 0); }
       84%, 100% { transform: translate3d(calc(-1 * var(--scroll-distance, 0px)), 0, 0); }
     }
 
-    /* Update 14: Queue drawer & 3-bar drag handle reordering */
+    /* Update 14: Queue drawer & 3-bar drag handle */
     #queueDrawerBackdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 60;
-      background: rgba(0, 0, 0, 0.55);
-      display: none;
-      align-items: flex-end;
-      justify-content: center;
+      position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, 0.55);
+      display: none; align-items: flex-end; justify-content: center;
     }
-    #queueDrawerBackdrop.open {
-      display: flex;
-    }
+    #queueDrawerBackdrop.open { display: flex; }
     .queue-drawer {
-      width: 100%;
-      max-width: 36rem;
-      max-height: 78dvh;
-      background: rgba(14, 14, 18, 0.96);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 18px 18px 0 0;
-      box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.65);
-      display: flex;
-      flex-direction: column;
+      width: 100%; max-width: 36rem; max-height: 78dvh;
+      background: rgba(14, 14, 18, 0.96); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 18px 18px 0 0;
+      display: flex; flex-direction: column;
     }
     .queue-item-current {
       background: rgba(0, 0, 0, 0.25);
       border: 1.5px solid var(--wave-glow-color, #00aba9);
-      box-shadow: 0 0 12px var(--wave-glow-color, #00aba9), inset 0 0 8px rgba(255, 255, 255, 0.06);
+      box-shadow: 0 0 12px var(--wave-glow-color, #00aba9);
     }
-    .queue-row {
-      transition: transform 0.16s ease, background-color 0.16s ease, border-color 0.16s ease, opacity 0.16s ease;
-    }
-    .queue-row.is-dragging {
-      opacity: 0.92;
-      background: rgba(24, 34, 34, 0.96);
-      border: 1.5px solid #00aba9;
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.7), 0 0 16px rgba(0, 171, 169, 0.35);
-      transform: scale(1.02);
-      z-index: 30;
-    }
+    .queue-row.is-dragging { opacity: 0.92; background: rgba(24, 34, 34, 0.96); border: 1.5px solid #00aba9; transform: scale(1.02); }
     .queue-row.drop-target-above { box-shadow: inset 0 2px 0 #00aba9; }
     .queue-row.drop-target-below { box-shadow: inset 0 -2px 0 #00aba9; }
-    .drag-handle {
-      touch-action: none;
-      cursor: grab;
-      padding: 0.4rem 0.35rem;
-      color: rgba(255, 255, 255, 0.45);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-    }
+    .drag-handle { touch-action: none; cursor: grab; padding: 0.4rem 0.35rem; color: rgba(255, 255, 255, 0.45); display: inline-flex; }
     .drag-handle:hover, .drag-handle:active { color: #00aba9; }
 
-    /* Update 3 & 8: Hardware-accelerated 3D Live Tile + 3-size dense grid */
-    #mixesGrid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      grid-auto-flow: dense;
-      gap: 0.625rem;
-    }
+    /* Updates 3 & 8: Live Tiles + 3-size dense grid */
+    #mixesGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; gap: 0.625rem; }
     .tile-wrap { position: relative; transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1); }
     .tile-size-square { grid-column: span 1 / span 1; aspect-ratio: 1 / 1; }
     .tile-size-large { grid-column: span 2 / span 2; aspect-ratio: 2.15 / 1; }
     .tile-size-xl { grid-column: span 2 / span 2; aspect-ratio: 1.07 / 1; }
     .tile-longpress-active { transform: scale(0.95); outline: 2px solid #00aba9 !important; }
 
-    .mix-tile {
-      position: relative;
-      display: block;
-      width: 100%;
-      height: 100%;
-      perspective: 1100px;
-      text-align: left;
-      background: transparent;
-      border: 0;
-      padding: 0;
-      cursor: pointer;
-    }
+    .mix-tile { position: relative; display: block; width: 100%; height: 100%; perspective: 1100px; text-align: left; background: transparent; border: 0; padding: 0; cursor: pointer; }
     .tile-inner {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      transform-style: preserve-3d;
-      -webkit-transform-style: preserve-3d;
-      transform: translateZ(0) rotateY(0deg);
-      transition: transform 0.72s cubic-bezier(0.16, 1, 0.3, 1);
-      will-change: transform;
-      pointer-events: none;
+      position: relative; width: 100%; height: 100%; transform-style: preserve-3d; -webkit-transform-style: preserve-3d;
+      transform: translateZ(0) rotateY(0deg); transition: transform 0.72s cubic-bezier(0.16, 1, 0.3, 1);
+      will-change: transform; pointer-events: none;
     }
     .mix-tile.flip-vertical .tile-inner { transform: translateZ(0) rotateX(0deg); }
     .mix-tile.flipped .tile-inner { transform: translateZ(0) rotateY(180deg); }
     .mix-tile.flip-vertical.flipped .tile-inner { transform: translateZ(0) rotateX(180deg); }
     .tile-face {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      backface-visibility: hidden;
-      -webkit-backface-visibility: hidden;
-      pointer-events: none;
-      overflow: hidden;
-      transform: translateZ(1px);
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      backface-visibility: hidden; -webkit-backface-visibility: hidden;
+      pointer-events: none; overflow: hidden; transform: translateZ(1px);
     }
-    .tile-back {
-      transform: rotateY(180deg) translateZ(1px);
-      background-color: #18181c;
-      border: 1px solid #2b2b32;
-    }
+    .tile-back { transform: rotateY(180deg) translateZ(1px); background-color: #18181c; border: 1px solid #2b2b32; }
     .mix-tile.flip-vertical .tile-back { transform: rotateX(180deg) translateZ(1px); }
 
     /* Update 10: MixRadio Genre Collage Tiles */
     .genre-tile {
-      position: relative;
-      width: 100%;
-      aspect-ratio: 1.2 / 1;
-      border-radius: 14px;
-      overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
-      cursor: pointer;
-      text-align: left;
-      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+      position: relative; width: 100%; aspect-ratio: 1.2 / 1; border-radius: 14px; overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.14); cursor: pointer; text-align: left;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease;
     }
-    .genre-tile:hover { transform: translateY(-2px); border-color: #00aba9; box-shadow: 0 14px 28px rgba(0, 0, 0, 0.6), 0 0 16px rgba(0, 171, 169, 0.3); }
+    .genre-tile:hover { transform: translateY(-2px); border-color: #00aba9; }
     .collage-layer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-    .collage-card {
-      position: absolute;
-      width: 58%;
-      height: 82%;
-      border-radius: 8px;
-      overflow: hidden;
-      border: 1.5px solid rgba(255, 255, 255, 0.28);
-      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.5);
-      background-color: #1f1f26;
-    }
+    .collage-card { position: absolute; width: 58%; height: 82%; border-radius: 8px; overflow: hidden; border: 1.5px solid rgba(255, 255, 255, 0.28); background-color: #1f1f26; }
     .collage-card img { width: 100%; height: 100%; object-fit: cover; object-position: center 20%; display: block; }
     .collage-card.c1 { top: -12%; left: -8%; transform: rotate(-14deg); opacity: 0.82; z-index: 1; }
     .collage-card.c2 { top: -18%; right: -10%; transform: rotate(16deg); opacity: 0.88; z-index: 2; }
@@ -419,129 +288,55 @@
     .genre-tile-content { position: relative; z-index: 5; height: 100%; display: flex; flex-direction: column; justify-content: space-between; padding: 0.9rem; pointer-events: none; }
 
     /* Update 1: Fanned poker hand */
-    .poker-hand {
-      position: relative;
-      display: flex;
-      justify-content: center;
-      align-items: flex-end;
-      height: 220px;
-      margin: 1rem 0 1.5rem;
-      perspective: 1000px;
-      touch-action: none;
-    }
+    .poker-hand { position: relative; display: flex; justify-content: center; align-items: flex-end; height: 220px; margin: 1rem 0 1.5rem; perspective: 1000px; touch-action: none; }
     .poker-card {
-      position: absolute;
-      width: 112px;
-      height: 160px;
-      border-radius: 14px;
-      overflow: hidden;
-      border: 2px solid rgba(255, 255, 255, 0.22);
-      background: #1a1a22;
-      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.55);
-      cursor: grab;
-      user-select: none;
-      transform-origin: center 140%;
-      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, opacity 0.2s ease;
+      position: absolute; width: 112px; height: 160px; border-radius: 14px; overflow: hidden;
+      border: 2px solid rgba(255, 255, 255, 0.22); background: #1a1a22; cursor: grab; user-select: none;
+      transform-origin: center 140%; transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
     }
     .poker-card img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
     .poker-card.is-dragging-source { opacity: 0.25; transform: scale(0.92) !important; }
     .drag-ghost {
-      position: fixed;
-      z-index: 9999;
-      width: 112px;
-      height: 160px;
-      border-radius: 14px;
-      overflow: hidden;
-      border: 2.5px solid #00aba9;
-      background: #1a1a22;
-      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.78), 0 0 24px rgba(0, 171, 169, 0.55);
-      pointer-events: none;
+      position: fixed; z-index: 9999; width: 112px; height: 160px; border-radius: 14px; overflow: hidden;
+      border: 2.5px solid #00aba9; background: #1a1a22; pointer-events: none;
       transform: translate(-50%, -50%) scale(1.08) rotate(-3deg);
     }
     .drag-ghost img { width: 100%; height: 100%; object-fit: cover; }
     .seed-slot {
-      position: relative;
-      height: 82px;
-      border-radius: 12px;
-      border: 2px dashed rgba(255, 255, 255, 0.24);
-      background: rgba(255, 255, 255, 0.03);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
+      position: relative; height: 82px; border-radius: 12px; border: 2px dashed rgba(255, 255, 255, 0.24);
+      background: rgba(255, 255, 255, 0.03); display: flex; align-items: center; justify-content: center; overflow: hidden;
     }
-    .seed-slot.drag-over { border-color: #00aba9; background: rgba(0, 171, 169, 0.14); transform: scale(1.04); }
     .seed-slot.filled { border-style: solid; border-color: #00aba9; }
 
-    /* Update 5 & 6: Playable track highlight */
-    .track-card.is-playing {
-      border-color: #00aba9;
-      box-shadow: 0 0 14px rgba(0, 171, 169, 0.25);
-      background-color: #182222;
-    }
+    .track-card.is-playing { border-color: #00aba9; box-shadow: 0 0 14px rgba(0, 171, 169, 0.25); background-color: #182222; }
 
-    /* Update 8: Long-press resize menu modal */
     #tileMenuBackdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 80;
-      background: rgba(0, 0, 0, 0.6);
-      backdrop-filter: blur(4px);
-      -webkit-backdrop-filter: blur(4px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 1rem;
+      position: fixed; inset: 0; z-index: 80; background: rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+      display: none; align-items: center; justify-content: center; padding: 1rem;
     }
     #tileMenuBackdrop.open { display: flex; }
 
-    /* Rotating tip & contextual callout banner */
-    #rotatingTipBtn {
-      transition: opacity 0.25s ease, color 0.2s ease;
-    }
-    #rotatingTipBtn.is-fading {
-      opacity: 0;
-    }
+    #rotatingTipBtn { transition: opacity 0.25s ease, color 0.2s ease; }
+    #rotatingTipBtn.is-fading { opacity: 0; }
     @keyframes calloutSlideIn {
       from { opacity: 0; transform: translate3d(-50%, -12px, 0) scale(0.96); }
       to { opacity: 1; transform: translate3d(-50%, 0, 0) scale(1); }
     }
     #featureCalloutBanner {
-      position: fixed;
-      top: 1rem;
-      left: 50%;
-      transform: translate3d(-50%, 0, 0);
-      z-index: 95;
-      width: calc(100% - 2rem);
-      max-width: 30rem;
-      background: rgba(18, 28, 28, 0.96);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(0, 171, 169, 0.6);
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65), 0 0 18px rgba(0, 171, 169, 0.22);
-      border-radius: 14px;
-      padding: 0.75rem 0.9rem;
-      display: none;
-      animation: calloutSlideIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      position: fixed; top: 1rem; left: 50%; transform: translate3d(-50%, 0, 0); z-index: 95;
+      width: calc(100% - 2rem); max-width: 30rem; background: rgba(18, 28, 28, 0.96);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(0, 171, 169, 0.6); border-radius: 14px; padding: 0.75rem 0.9rem;
+      display: none; animation: calloutSlideIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    #featureCalloutBanner.open {
-      display: flex;
-    }
-
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-
-    /* View visibility: only active views render in flow; #view-playing stays fixed overlay */
-    .app-view { display: none; }
-    .app-view.active-view { display: block; }
-    #view-playing.app-view,
-    #view-playing.app-view.active-view { display: flex; }
+    #featureCalloutBanner.open { display: flex; }
   </style>
 </head>
 <body class="bg-[#121212] text-white antialiased">
   <div id="playerScrim" aria-hidden="true"></div>
+
   <div class="max-w-lg mx-auto min-h-screen flex flex-col px-4 pt-3 pb-24">
-    <!-- Top Brand Header -->
     <header class="flex items-center justify-between mb-2">
       <div class="flex items-center gap-2">
         <span class="w-2.5 h-2.5 bg-[#00aba9]"></span>
@@ -550,7 +345,6 @@
       <span id="mixesCountBadge" class="text-[10px] uppercase tracking-wider px-2 py-0.5 bg-[#1a1a1a] text-[#a6a6a6] border border-white/10">8 tiles</span>
     </header>
 
-    <!-- Top Metro Pivot Nav Row (Includes History tab - Update 11) -->
     <nav class="flex items-center gap-5 overflow-x-auto no-scrollbar pb-1 mb-2 border-b border-[#222222]" aria-label="MixRadio navigation">
       <button type="button" data-tab="mixes" class="tab-btn text-2xl font-normal tracking-tight whitespace-nowrap pb-2 transition text-white cursor-pointer bg-transparent border-0">mixes</button>
       <button type="button" data-tab="recent" class="tab-btn text-2xl font-light tracking-tight whitespace-nowrap pb-2 transition text-[#5c5c5c] hover:text-[#c4c4c4] cursor-pointer bg-transparent border-0">recently added</button>
@@ -561,7 +355,7 @@
       <button type="button" data-tab="create" class="tab-btn text-2xl font-light tracking-tight whitespace-nowrap pb-2 transition text-[#5c5c5c] hover:text-[#c4c4c4] cursor-pointer bg-transparent border-0">create</button>
     </nav>
 
-    <!-- VIEW 1: MIXES (Live Tiles + Dedicated Now Playing Tile + Long-Press Resize) -->
+    <!-- VIEW 1: MIXES -->
     <section id="view-mixes" class="app-view active-view">
       <div class="flex items-center justify-between gap-2 mb-2.5">
         <button id="rotatingTipBtn" type="button" class="text-[11px] uppercase tracking-[0.12em] text-[#a6a6a6] hover:text-[#00aba9] bg-transparent border-0 p-0 text-left truncate cursor-pointer flex items-center gap-1.5 min-w-0">
@@ -592,7 +386,7 @@
       <div id="mixDetailTrackList" class="space-y-2"></div>
     </section>
 
-    <!-- VIEW 3: MIXRADIO (Update 10 Genre Collage + Update 1 Poker Hand Builder) -->
+    <!-- VIEW 3: MIXRADIO -->
     <section id="view-mixradio" class="app-view space-y-3">
       <div id="mixradioGenresView">
         <div class="mb-3">
@@ -624,7 +418,7 @@
       </div>
     </section>
 
-    <!-- VIEW 3B: HISTORY (Update 11: Up to 500 tracks grouped by date + Date Mix) -->
+    <!-- VIEW 4: HISTORY -->
     <section id="view-history" class="app-view">
       <div class="flex items-center justify-between gap-2 mb-3">
         <div>
@@ -636,7 +430,7 @@
       <div id="historyContainer" class="space-y-4"></div>
     </section>
 
-    <!-- VIEW 4: LIBRARY (Update 5: Clean & Playable) -->
+    <!-- VIEW 5: LIBRARY -->
     <section id="view-library" class="app-view space-y-3">
       <div class="flex items-center justify-between">
         <div>
@@ -646,7 +440,6 @@
         <span id="libraryCountBadge" class="text-[10px] uppercase tracking-wider px-2.5 py-1 bg-[#1a1a1a] text-[#a6a6a6] border border-white/10 rounded-lg">0 tracks</span>
       </div>
 
-      <!-- Import Music Folder or Files -->
       <div id="libraryDropZone" class="p-3.5 bg-[#1a1a1a] border border-dashed border-white/20 rounded-xl transition space-y-2.5">
         <div>
           <p class="text-xs text-white font-medium">Import Music Folder or Files</p>
@@ -667,7 +460,7 @@
       <div id="libraryTrackList" class="space-y-2"></div>
     </section>
 
-    <!-- VIEW 5: CREATE MIX -->
+    <!-- VIEW 6: CREATE MIX -->
     <section id="view-create" class="app-view space-y-3">
       <div>
         <p class="text-[11px] uppercase tracking-[0.14em] text-[#00aba9] font-semibold">Custom Station</p>
@@ -681,48 +474,36 @@
     </section>
   </div>
 
-  <!-- FULL-SCREEN NOW PLAYING (Updates 7, 9, 12, 13) -->
+  <!-- FULL-SCREEN NOW PLAYING -->
   <section id="view-playing" class="app-view" aria-label="Now Playing">
-    <img
-      id="npArtistBackdrop"
-      class="artist-backdrop-img"
-      src="https://placehold.co/800x1200/18181c/00aba9?text=MixRadio"
-      alt="Artist backdrop"
-    />
+    <img id="npArtistBackdrop" class="artist-backdrop-img" src="https://placehold.co/800x1200/18181c/00aba9?text=MixRadio" alt="Artist backdrop" />
     <div class="artist-backdrop-vignette"></div>
 
-    <!-- Update 13: Lightened Tap-to-Play/Pause Flash Indicator -->
     <div id="tapStateFlash" aria-hidden="true">
       <svg id="tapStateIcon" class="w-9 h-9 text-white/75" viewBox="0 0 24 24" fill="currentColor"></svg>
     </div>
 
     <div class="player-foreground">
-      <!-- Top Bar -->
-      <div class="flex items-center justify-between gap-3 pt-1">
-        <button id="collapsePlayerBtn" type="button" class="icon-player-btn" aria-label="Collapse player">
-          <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="6 9 12 15 18 9"></polyline>
-          </svg>
-        </button>
-        <div class="min-w-0 text-center">
-          <p id="npMixName" class="text-[11px] uppercase tracking-[0.2em] text-[#00aba9] font-semibold truncate">Play Me</p>
-          <p id="npSourceBadge" class="text-[10px] text-white/75 truncate">Tap screen to pause &bull; Double-tap to hide</p>
+      <div>
+        <div class="drag-pill-handle"></div>
+        <div class="flex items-center justify-between gap-3">
+          <button id="collapsePlayerBtn" type="button" class="icon-player-btn" aria-label="Collapse player">
+            <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </button>
+          <div class="min-w-0 text-center">
+            <p id="npMixName" class="text-[11px] uppercase tracking-[0.2em] text-[#00aba9] font-semibold truncate">Play Me</p>
+            <p id="npSourceBadge" class="text-[10px] text-white/75 truncate">Tap screen to pause &bull; Double-tap to hide</p>
+          </div>
+          <button id="npMoreBtn" type="button" class="icon-player-btn" aria-label="More options">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"></circle><circle cx="12" cy="12" r="2"></circle><circle cx="12" cy="19" r="2"></circle></svg>
+          </button>
         </div>
-        <button id="npMoreBtn" type="button" class="icon-player-btn" aria-label="More options">
-          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
-            <circle cx="12" cy="5" r="2"></circle><circle cx="12" cy="12" r="2"></circle><circle cx="12" cy="19" r="2"></circle>
-          </svg>
-        </button>
       </div>
 
-      <!-- Center Tap Zone (Single-tap = Play/Pause, Double-tap = Hide/Restore UI) -->
       <div id="playerSwipeZone" class="my-auto py-4 flex-1 flex flex-col justify-center items-center cursor-pointer">
-        <span id="pausedPill" class="hidden px-3 py-1 rounded-full bg-white/[0.06] backdrop-blur-sm border border-white/[0.1] text-[10px] uppercase tracking-[0.2em] text-white/50">
-          Paused &bull; Tap to resume
-        </span>
+        <span id="pausedPill" class="hidden px-3 py-1 rounded-full bg-white/[0.06] backdrop-blur-sm border border-white/[0.1] text-[10px] uppercase tracking-[0.2em] text-white/50">Paused &bull; Tap to resume</span>
       </div>
 
-      <!-- Bottom Stack -->
       <div class="space-y-4">
         <div class="hideable-ui">
           <div id="waveProgressBar" class="wave-progress-wrap" role="slider" aria-label="Wave seek progress">
@@ -742,12 +523,8 @@
           <div class="flex items-center gap-3.5">
             <div id="npArtworkBox" class="w-16 h-16 shrink-0 overflow-hidden shadow-xl ring-1 ring-white/25 thumb-14 flex items-center justify-center text-sm font-bold text-white bg-[#d80073]">TW</div>
             <div class="min-w-0 flex-1 overflow-hidden">
-              <div id="npTitleMarquee" class="marquee-wrap">
-                <h2 id="npTitle" class="marquee-track text-xl sm:text-2xl font-normal text-white leading-tight drop-shadow">Midnight Frequency</h2>
-              </div>
-              <div id="npArtistMarquee" class="marquee-wrap">
-                <p id="npArtist" class="marquee-track text-sm text-white/85">The Weeknd</p>
-              </div>
+              <div id="npTitleMarquee" class="marquee-wrap"><h2 id="npTitle" class="marquee-track text-xl sm:text-2xl font-normal text-white leading-tight drop-shadow">Midnight Frequency</h2></div>
+              <div id="npArtistMarquee" class="marquee-wrap"><p id="npArtist" class="marquee-track text-sm text-white/85">The Weeknd</p></div>
               <p id="npMeta" class="text-[11px] text-white/60 truncate mt-0.5">Pop &bull; 2026</p>
             </div>
           </div>
@@ -779,7 +556,7 @@
     </div>
   </section>
 
-  <!-- Update 14: Up Next Queue Drawer -->
+  <!-- Up Next Queue Drawer -->
   <div id="queueDrawerBackdrop" role="dialog" aria-modal="true" aria-label="Up Next Queue">
     <div class="queue-drawer">
       <div class="flex flex-col items-center pt-2.5 pb-3 px-4 border-b border-white/10 shrink-0">
@@ -793,7 +570,7 @@
     </div>
   </div>
 
-  <!-- Update 8: Long-Press Tile Resize Picker Modal -->
+  <!-- Long-Press Tile Resize Picker Modal -->
   <div id="tileMenuBackdrop" role="dialog" aria-modal="true" aria-label="Resize Tile">
     <div class="w-full max-w-xs bg-[#18181c] border border-white/15 rounded-xl p-4 shadow-2xl space-y-3">
       <div class="flex items-center justify-between">
@@ -827,20 +604,17 @@
         <div id="miniArt" class="w-10 h-10 shrink-0 rounded-xl bg-[#d80073] flex items-center justify-center text-xs font-bold text-white">TW</div>
         <div class="min-w-0">
           <p id="miniTitle" class="text-xs font-medium text-white truncate">Midnight Frequency</p>
-          <p id="miniArtist" class="text-[11px] text-[#9c9c9c] truncate">The Weeknd &bull; Tap to expand</p>
+          <p id="miniArtist" class="text-[11px] text-[#9c9c9c] truncate">The Weeknd &bull; Tap or swipe up</p>
         </div>
       </button>
       <button type="button" id="miniPlayPauseBtn" class="p-2 text-white hover:text-[#00aba9] bg-transparent border-0 cursor-pointer shrink-0" aria-label="Play or Pause">
-        <svg id="miniPlayIcon" class="w-7 h-7" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M8 5.5v13l11-6.5z"></path>
-        </svg>
+        <svg id="miniPlayIcon" class="w-7 h-7" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"></path></svg>
       </button>
     </div>
   </footer>
 
   <div id="toastEl" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] px-3.5 py-1.5 rounded-full bg-[#00aba9] text-black text-xs font-semibold shadow-xl pointer-events-none opacity-0 transition-opacity duration-200"></div>
 
-  <!-- Contextual Callout Banner shown when a rotating tip is tapped -->
   <div id="featureCalloutBanner" role="status" aria-live="polite" class="items-start justify-between gap-3">
     <div class="min-w-0">
       <p id="calloutTitle" class="text-[10px] uppercase tracking-[0.16em] text-[#00aba9] font-bold">Tip</p>
@@ -852,7 +626,6 @@
   <script>
     (function () {
       const STORAGE_KEY = 'nokia_mixradio_lumia_state_v2';
-      const ALL_MOODS = ['Energetic', 'Late Night', 'Focus', 'Chill'];
       const $ = (id) => document.getElementById(id);
       const esc = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
       const initials = (name) => String(name || 'MR').split(/\s+/).slice(0, 2).map((p) => p[0] || '').join('').toUpperCase() || 'MR';
@@ -860,6 +633,7 @@
         const s = Math.max(0, Math.floor(Number(sec) || 0));
         return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
       };
+
       let toastTimer = null;
       function showToast(msg) {
         const el = $('toastEl');
@@ -890,21 +664,21 @@
       ];
 
       const DEFAULT_TRACKS = [
-        { id: 't1', title: 'Midnight Frequency (Extended Late-Night Analog Mix)', artist: 'The Weeknd', genre: 'Pop', year: 2026, color: '#d80073', duration: 222, moods: ['Late Night'], isLocal: true },
-        { id: 't2', title: 'Solaris Pulse', artist: 'Daft Punk', genre: 'Electronic / Dance', year: 2024, color: '#6a00ff', duration: 258, moods: ['Energetic'], isLocal: true },
-        { id: 't3', title: 'Velvet Skyline', artist: 'SZA', genre: 'R&B / Soul', year: 2025, color: '#1ba1e2', duration: 195, moods: ['Chill', 'Late Night'], isLocal: false },
-        { id: 't4', title: 'Electric Horizons', artist: 'Tame Impala', genre: 'Alternative / Indie', year: 2023, color: '#00aba9', duration: 304, moods: ['Focus', 'Chill'], isLocal: false },
-        { id: 't5', title: 'Analog Anthem', artist: 'Linkin Park', genre: 'Rock', year: 2004, color: '#a20025', duration: 211, moods: ['Energetic'], isLocal: true },
-        { id: 't6', title: 'Gold Coast Groove', artist: 'Burna Boy', genre: 'Afrobeats', year: 2025, color: '#e3c800', duration: 208, moods: ['Energetic'], isLocal: true }
+        { id: 't1', title: 'Midnight Frequency (Extended Late-Night Analog Mix)', artist: 'The Weeknd', genre: 'Pop', year: 2026, color: '#d80073', duration: 222, moods: ['Late Night'] },
+        { id: 't2', title: 'Solaris Pulse', artist: 'Daft Punk', genre: 'Electronic / Dance', year: 2024, color: '#6a00ff', duration: 258, moods: ['Energetic'] },
+        { id: 't3', title: 'Velvet Skyline', artist: 'SZA', genre: 'R&B / Soul', year: 2025, color: '#1ba1e2', duration: 195, moods: ['Chill', 'Late Night'] },
+        { id: 't4', title: 'Electric Horizons', artist: 'Tame Impala', genre: 'Alternative / Indie', year: 2023, color: '#00aba9', duration: 304, moods: ['Focus', 'Chill'] },
+        { id: 't5', title: 'Analog Anthem', artist: 'Linkin Park', genre: 'Rock', year: 2004, color: '#a20025', duration: 211, moods: ['Energetic'] },
+        { id: 't6', title: 'Gold Coast Groove', artist: 'Burna Boy', genre: 'Afrobeats', year: 2025, color: '#e3c800', duration: 208, moods: ['Energetic'] }
       ];
 
       const SYSTEM_MIXES = [
-        { id: 'mix-play-me', name: 'Play Me', subtitle: 'Personal weighted station', color: '#60a917', span: 1, type: 'system' },
-        { id: 'mix-liked', name: 'Liked Songs', subtitle: 'Your thumbs-up favorites', color: '#008a00', span: 1, icon: 'thumbs-up', type: 'system' },
-        { id: 'mix-electronic', name: 'Electronic & Dance', subtitle: 'Club energy & synth grooves', color: '#6a00ff', span: 1, type: 'system' },
-        { id: 'mix-late-night', name: 'Late Night', subtitle: 'After-hours chill & R&B', color: '#1ba1e2', span: 1, type: 'system' },
-        { id: 'mix-high-energy', name: 'High Energy', subtitle: 'Upbeat picks & driving beats', color: '#fa6800', span: 1, type: 'system' },
-        { id: 'mix-throwbacks', name: 'Throwbacks', subtitle: 'Classic cuts before 2005', color: '#d80073', span: 1, type: 'system' }
+        { id: 'mix-play-me', name: 'Play Me', subtitle: 'Personal weighted station', color: '#60a917', type: 'system' },
+        { id: 'mix-liked', name: 'Liked Songs', subtitle: 'Your thumbs-up favorites', color: '#008a00', icon: 'thumbs-up', type: 'system' },
+        { id: 'mix-electronic', name: 'Electronic & Dance', subtitle: 'Club energy & synth grooves', color: '#6a00ff', type: 'system' },
+        { id: 'mix-late-night', name: 'Late Night', subtitle: 'After-hours chill & R&B', color: '#1ba1e2', type: 'system' },
+        { id: 'mix-high-energy', name: 'High Energy', subtitle: 'Upbeat picks & driving beats', color: '#fa6800', type: 'system' },
+        { id: 'mix-throwbacks', name: 'Throwbacks', subtitle: 'Classic cuts before 2005', color: '#d80073', type: 'system' }
       ];
 
       const artistImgCache = {};
@@ -942,6 +716,58 @@
         }
       };
 
+      const INSTRUCTION_TIPS = [
+        { short: 'Long-press tile to resize', title: 'Resize Home Tiles', body: 'Long-press any mix tile to switch between Square, Large, and XL sizes.', tab: 'mixes' },
+        { short: 'Build a 5-artist MixRadio', title: 'MixRadio Poker Hand', body: 'Pick a genre tile, then drag or tap artist cards into the 5 seed slots.', tab: 'mixradio', action: () => { state.selectedGenreId = null; } },
+        { short: 'Tap player to pause • 2× to hide', title: 'Minimal Now Playing', body: 'Single-tap to play/pause. Double-tap to hide controls and slide artwork down.', tab: 'playing' },
+        { short: 'Replay mixes by History date', title: 'History Date Mixes', body: 'View up to 500 played tracks grouped by date and launch a Date Mix.', tab: 'history' },
+        { short: 'Drag ≡ in queue to reorder', title: 'Reorder Up Next Queue', body: 'Grab the 3-bar icon (≡) on any track inside Up Next to reorder.', tab: 'playing', action: () => { $('queueDrawerBackdrop').classList.add('open'); } },
+        { short: 'Pin custom mixes to home', title: 'Create a Mix Tile', body: 'Create a custom mix station and pin it directly to your home grid.', tab: 'create' }
+      ];
+      let currentTipIdx = 0;
+      let calloutHideTimer = null;
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const p = JSON.parse(raw);
+          if (!p || typeof p !== 'object') return;
+          if (Array.isArray(p.customMixes)) state.customMixes = p.customMixes;
+          if (p.tileSizes && typeof p.tileSizes === 'object') state.tileSizes = p.tileSizes;
+          if (p.lastTrack) state.lastTrack = p.lastTrack;
+          if (Array.isArray(p.playHistory)) state.playHistory = p.playHistory.slice(0, 500);
+          if (p.playCounts) state.playCounts = p.playCounts;
+        } catch (_e) {}
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            customMixes: state.customMixes,
+            tileSizes: state.tileSizes,
+            lastTrack: state.lastTrack,
+            playHistory: state.playHistory.slice(0, 500),
+            playCounts: state.playCounts
+          }));
+        } catch (_e) {}
+      }
+
+      function getCurrentItem() { return state.queue[state.queueIndex] || null; }
+
+      function recordPlay(mixInfo, track) {
+        if (!track) return;
+        state.lastTrack = Object.assign({ mixName: (mixInfo && mixInfo.name) || 'Play Me' }, track);
+        const key = (track.artist + '::' + track.title).toLowerCase();
+        state.playCounts[key] = (state.playCounts[key] || 0) + 1;
+        const now = new Date();
+        const dateKey = now.toISOString().slice(0, 10);
+        const playedAt = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+        state.playHistory.unshift({ trackId: track.id, title: track.title, artist: track.artist, genre: track.genre, color: track.color, dateKey, playedAt });
+        if (state.playHistory.length > 500) state.playHistory.length = 500;
+        saveState();
+      }
+
       function resetPlayerCardInline() {
         const card = $('view-playing');
         const scrim = $('playerScrim');
@@ -975,23 +801,15 @@
       }
 
       function switchTab(id) {
-        if (id === 'playing') {
-          openPlayerCard();
-          return;
-        }
-        if (state.playerOpen) {
-          closePlayerCard();
-        }
-        if (id === 'recent') {
-          state.previewMixId = 'mix-recent';
-          id = 'mix-detail';
-        }
+        if (id === 'playing') { openPlayerCard(); return; }
+        if (state.playerOpen) closePlayerCard();
+        if (id === 'recent') { state.previewMixId = 'mix-recent'; id = 'mix-detail'; }
         state.activeTab = id;
-        ['mixes', 'mix-detail', 'mixradio', 'history', 'library', 'create'].forEach(t => {
+        ['mixes', 'mix-detail', 'mixradio', 'history', 'library', 'create'].forEach((t) => {
           const el = $('view-' + t);
           if (el) el.classList.toggle('active-view', t === id);
         });
-        document.querySelectorAll('.tab-btn').forEach(btn => {
+        document.querySelectorAll('.tab-btn').forEach((btn) => {
           const active = btn.dataset.tab === id || (id === 'mix-detail' && state.previewMixId === 'mix-recent' && btn.dataset.tab === 'recent');
           btn.classList.toggle('text-white', active);
           btn.classList.toggle('font-normal', active);
@@ -1005,55 +823,6 @@
         if (id === 'library') renderLibrary();
       }
 
-      // Rotating short-form tips under the horizontal nav row
-      const INSTRUCTION_TIPS = [
-        {
-          short: 'Long-press tile to resize',
-          title: 'Resize Home Tiles',
-          body: 'Long-press any mix tile on this screen to switch between Square, Large, and XL sizes. Quick tap opens it.',
-          tab: 'mixes',
-          action: () => {}
-        },
-        {
-          short: 'Build a 5-artist MixRadio',
-          title: 'MixRadio Poker Hand',
-          body: 'Pick any genre tile, then long-press and drag artist cards (or tap them) into the 5 seed slots to generate a mix.',
-          tab: 'mixradio',
-          action: () => { state.selectedGenreId = null; }
-        },
-        {
-          short: 'Tap player to pause • 2× to hide',
-          title: 'Minimal Now Playing',
-          body: 'Single-tap anywhere on the Now Playing screen to play or pause. Double-tap to hide the controls and slide the artwork down.',
-          tab: 'playing',
-          action: () => {}
-        },
-        {
-          short: 'Replay mixes by History date',
-          title: 'History Date Mixes',
-          body: 'Every song you play is logged by date (up to 500 tracks) with play counts. Tap "Play Date Mix" to replay that day.',
-          tab: 'history',
-          action: () => {}
-        },
-        {
-          short: 'Drag ≡ in queue to reorder',
-          title: 'Reorder Up Next Queue',
-          body: 'Grab the 3-bar icon (≡) on any track inside the Up Next drawer to drag and reorder your upcoming songs.',
-          tab: 'playing',
-          action: () => { $('queueDrawerBackdrop').classList.add('open'); }
-        },
-        {
-          short: 'Pin custom mixes to home',
-          title: 'Create a Mix Tile',
-          body: 'Give your custom station a name and subtitle, then pin it directly to your home live-tile grid.',
-          tab: 'create',
-          action: () => {}
-        }
-      ];
-
-      let currentTipIdx = 0;
-      let calloutHideTimer = null;
-
       function showFeatureCallout(tip) {
         const banner = $('featureCalloutBanner');
         if (!banner || !tip) return;
@@ -1062,12 +831,6 @@
         banner.classList.add('open');
         clearTimeout(calloutHideTimer);
         calloutHideTimer = setTimeout(() => banner.classList.remove('open'), 6500);
-      }
-
-      function hideFeatureCallout() {
-        clearTimeout(calloutHideTimer);
-        const banner = $('featureCalloutBanner');
-        if (banner) banner.classList.remove('open');
       }
 
       function rotateTip() {
@@ -1082,31 +845,59 @@
         }, 240);
       }
 
-      function loadState() {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) return;
-          const p = JSON.parse(raw);
-          if (p && typeof p === 'object') {
-            if (Array.isArray(p.customMixes)) state.customMixes = p.customMixes;
-            if (p.tileSizes && typeof p.tileSizes === 'object') state.tileSizes = p.tileSizes;
-            if (p.lastTrack) state.lastTrack = p.lastTrack;
-            if (Array.isArray(p.playHistory)) state.playHistory = p.playHistory.slice(0, 500);
-            if (p.playCounts) state.playCounts = p.playCounts;
-          }
-        } catch (_e) {}
-      }
+      function renderMixesGrid() {
+        const last = state.lastTrack || DEFAULT_TRACKS[0];
+        const allMixes = SYSTEM_MIXES.concat(state.customMixes);
+        $('mixesCountBadge').textContent = (allMixes.length + 2) + ' tiles';
 
-      function saveState() {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify({
-            customMixes: state.customMixes,
-            tileSizes: state.tileSizes,
-            lastTrack: state.lastTrack,
-            playHistory: state.playHistory.slice(0, 500),
-            playCounts: state.playCounts
-          }));
-        } catch (_e) {}
+        const npSize = state.tileSizes['hub-now-playing'] || 'large';
+        const mrSize = state.tileSizes['hub-mixradio'] || 'large';
+
+        const npTile =
+          '<div class="tile-wrap tile-size-' + npSize + '">' +
+            '<button type="button" data-resize-id="hub-now-playing" data-resize-name="Now Playing" data-open-playing="1" class="mix-tile flip-vertical ' + (state.flippedIds.has('hub-now-playing') ? 'flipped' : '') + '">' +
+              '<div class="tile-inner">' +
+                '<div class="tile-face p-3.5 flex flex-col justify-between" style="background-color:' + esc(last.color || '#d80073') + '">' +
+                  '<div class="flex items-center justify-between"><span class="text-[10px] uppercase tracking-[0.14em] text-white/90 font-semibold">Now Playing</span><span class="text-[10px] uppercase bg-black/30 px-2 py-0.5 text-white">Open &rarr;</span></div>' +
+                  '<div class="min-w-0"><h3 class="text-xl font-normal text-white truncate">' + esc(last.title) + '</h3><p class="text-[10px] text-white/85 truncate">' + esc(last.artist) + ' &bull; ' + esc(last.mixName || 'Play Me') + '</p></div>' +
+                '</div>' +
+                '<div class="tile-face tile-back p-3.5 flex flex-col justify-between"><span class="text-[9px] uppercase tracking-[0.15em] text-[#00aba9] font-semibold">Active Station</span><p class="text-sm text-white truncate">' + esc(last.mixName || 'Play Me') + '</p><span class="text-[9px] uppercase text-[#00aba9]">Tap to open player</span></div>' +
+              '</div>' +
+            '</button>' +
+          '</div>';
+
+        const mrTile =
+          '<div class="tile-wrap tile-size-' + mrSize + '">' +
+            '<button type="button" data-resize-id="hub-mixradio" data-resize-name="MixRadio" data-open-mixradio="1" class="mix-tile ' + (state.flippedIds.has('hub-mixradio') ? 'flipped' : '') + '">' +
+              '<div class="tile-inner">' +
+                '<div class="tile-face p-3.5 flex flex-col justify-between" style="background-color:#00aba9">' +
+                  '<div class="flex items-center justify-between"><span class="text-[10px] uppercase tracking-[0.14em] text-black/85 font-bold">Featured Hub</span><span class="text-[10px] uppercase bg-black/25 px-2 py-0.5 text-white">12 Genres</span></div>' +
+                  '<div class="min-w-0"><h3 class="text-xl font-normal text-black truncate">MixRadio</h3><p class="text-[10px] text-black/80 truncate">5-seed poker-hand artist builder</p></div>' +
+                '</div>' +
+                '<div class="tile-face tile-back p-3.5 flex flex-col justify-between"><span class="text-[9px] uppercase tracking-[0.15em] text-[#00aba9] font-semibold">Discovery</span><p class="text-sm text-white">Global Top 12 Genres</p><span class="text-[9px] uppercase text-[#00aba9]">Tap to launch</span></div>' +
+              '</div>' +
+            '</button>' +
+          '</div>';
+
+        const mixTiles = allMixes.map((m, idx) => {
+          const sz = state.tileSizes[m.id] || 'square';
+          const axisCls = idx % 2 === 1 ? 'flip-vertical' : '';
+          return (
+            '<div class="tile-wrap tile-size-' + sz + '">' +
+              '<button type="button" data-resize-id="' + esc(m.id) + '" data-resize-name="' + esc(m.name) + '" data-mix-id="' + esc(m.id) + '" class="mix-tile ' + axisCls + ' ' + (state.flippedIds.has(m.id) ? 'flipped' : '') + '">' +
+                '<div class="tile-inner">' +
+                  '<div class="tile-face p-3.5 flex flex-col justify-between" style="background-color:' + esc(m.color) + '">' +
+                    '<span class="text-[10px] uppercase tracking-[0.14em] text-white/90 font-semibold">' + (m.type === 'custom' ? 'Custom' : 'Mix') + '</span>' +
+                    '<div class="min-w-0"><h3 class="text-base font-normal text-white truncate">' + esc(m.name) + '</h3><p class="text-[10px] text-white/85 truncate">' + esc(m.subtitle) + '</p></div>' +
+                  '</div>' +
+                  '<div class="tile-face tile-back p-3.5 flex flex-col justify-between"><span class="text-[9px] uppercase tracking-[0.15em] text-[#00aba9] font-semibold">Station</span><p class="text-xs text-white truncate">' + esc(m.name) + '</p><span class="text-[9px] uppercase text-[#9c9c9c]">Tap to open</span></div>' +
+                '</div>' +
+              '</button>' +
+            '</div>'
+          );
+        }).join('');
+
+        $('mixesGrid').innerHTML = npTile + mrTile + mixTiles;
       }
 
       async function hydrateArtistPhoto(name, imgEl) {
@@ -1119,97 +910,6 @@
           const url = (d.thumbnail && d.thumbnail.source) || (d.originalimage && d.originalimage.source);
           if (url) { artistImgCache[name] = url; imgEl.src = url; }
         } catch (_e) {}
-      }
-
-      function getCurrentItem() {
-        return state.queue[state.queueIndex] || null;
-      }
-
-      function inferMetadataFromFile(file) {
-        const clean = String(file.name || 'Track').replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ').trim();
-        const parts = clean.split(/\s+-\s+/);
-        const artist = parts.length > 1 ? parts[0].trim() : 'Local Import';
-        const title = parts.length > 1 ? parts.slice(1).join(' - ').trim() : clean;
-        const rel = String(file.webkitRelativePath || '');
-        const folder = rel.includes('/') ? rel.split('/')[0] : 'Imported Files';
-        const palette = ['#00aba9', '#d80073', '#6a00ff', '#1ba1e2', '#fa6800', '#60a917'];
-        const color = palette[Math.abs(clean.split('').reduce((a, c) => a + c.charCodeAt(0), 0)) % palette.length];
-        return { title: title || clean, artist: artist || 'Local Import', folder, color };
-      }
-
-      function isAudioFile(file) {
-        if (!file) return false;
-        if (file.type && file.type.startsWith('audio/')) return true;
-        return /\.(mp3|flac|wav|ogg|m4a|aac|opus|wma)$/i.test(file.name || '');
-      }
-
-      function importAudioFiles(fileList) {
-        const files = Array.from(fileList || []).filter(isAudioFile);
-        if (!files.length) {
-          showToast('No supported audio files found');
-          return;
-        }
-        let added = 0;
-        files.forEach((file, idx) => {
-          const meta = inferMetadataFromFile(file);
-          const id = 'local-' + Date.now() + '-' + idx + '-' + Math.random().toString(36).slice(2, 6);
-          const url = URL.createObjectURL(file);
-          localObjectUrls.set(id, url);
-          state.tracks.unshift({
-            id,
-            title: meta.title,
-            artist: meta.artist,
-            genre: meta.folder,
-            year: new Date().getFullYear(),
-            color: meta.color,
-            duration: 210,
-            moods: ['Focus'],
-            isLocal: true,
-            audioUrl: url
-          });
-          added += 1;
-        });
-        showToast('Imported ' + added + ' track' + (added === 1 ? '' : 's'));
-        renderLibrary();
-        renderMixDetail();
-      }
-
-      function playTrackById(trackId, mixInfo) {
-        const idx = state.tracks.findIndex(t => t.id === trackId);
-        if (idx === -1) return;
-        const track = state.tracks[idx];
-        const current = getCurrentItem();
-        if (current && current.track.id === track.id) {
-          togglePlayPause();
-          return;
-        }
-        state.activeMix = mixInfo || { id: 'library', name: 'Library', color: track.color };
-        state.queue = state.tracks.map(t => ({ track: t, reason: 'library' }));
-        state.queueIndex = idx;
-        state.currentTime = 0;
-
-        const url = track.audioUrl || localObjectUrls.get(track.id);
-        if (url) {
-          audioEl.src = url;
-          audioEl.play().then(() => {
-            state.isPlaying = true;
-            recordPlay(state.activeMix, track);
-            renderNowPlaying();
-            renderLibrary();
-            renderMixDetail();
-          }).catch(() => {
-            state.isPlaying = false;
-            showToast('Unable to play local audio file');
-            renderNowPlaying();
-          });
-        } else {
-          audioEl.removeAttribute('src');
-          state.isPlaying = true;
-          recordPlay(state.activeMix, track);
-          renderNowPlaying();
-          renderLibrary();
-          renderMixDetail();
-        }
       }
 
       function renderSeedSlots() {
@@ -1251,11 +951,11 @@
             window.removeEventListener('pointermove', onMove);
             window.removeEventListener('pointerup', onUp);
           };
-          const onMove = ev => {
+          const onMove = (ev) => {
             if (!dragging) { if (Math.hypot(ev.clientX - sx, ev.clientY - sy) > 12) cleanup(); return; }
             if (ghost) { ghost.style.left = ev.clientX + 'px'; ghost.style.top = ev.clientY + 'px'; }
           };
-          const onUp = ev => {
+          const onUp = (ev) => {
             const wasDrag = dragging;
             cleanup();
             const openIdx = state.seedSlots.indexOf(null);
@@ -1266,7 +966,7 @@
               }
             }
           };
-          card.addEventListener('pointerdown', ev => {
+          card.addEventListener('pointerdown', (ev) => {
             sx = ev.clientX; sy = ev.clientY; dragging = false;
             pTimer = setTimeout(() => {
               dragging = true;
@@ -1284,14 +984,60 @@
         });
       }
 
+      function renderMixRadio() {
+        const g = GLOBAL_GENRES.find((x) => x.id === state.selectedGenreId);
+        if (!g) {
+          $('mixradioGenresView').style.display = 'block';
+          $('mixradioDetailView').style.display = 'none';
+          const grid = $('mixradioGenresGrid');
+          grid.innerHTML = '';
+          GLOBAL_GENRES.forEach((genre) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'genre-tile';
+            btn.dataset.genreId = genre.id;
+            btn.style.backgroundColor = genre.color;
+            const collage = document.createElement('div');
+            collage.className = 'collage-layer';
+            genre.artists.slice(0, 3).forEach((artistName, idx) => {
+              const c = document.createElement('div');
+              c.className = 'collage-card c' + (idx + 1);
+              const img = document.createElement('img');
+              img.alt = artistName;
+              img.src = 'https://placehold.co/180x240/' + genre.color.replace('#', '') + '/ffffff?text=' + encodeURIComponent(artistName.split(' ')[0]);
+              c.appendChild(img);
+              collage.appendChild(c);
+              hydrateArtistPhoto(artistName, img);
+            });
+            btn.appendChild(collage);
+            const scrim = document.createElement('div');
+            scrim.className = 'collage-scrim';
+            scrim.style.background = 'linear-gradient(180deg, rgba(0,0,0,0.22) 0%, rgba(10,10,14,0.88) 100%)';
+            btn.appendChild(scrim);
+            const content = document.createElement('div');
+            content.className = 'genre-tile-content';
+            content.innerHTML = '<span class="self-start text-[9px] uppercase px-1.5 py-0.5 rounded bg-black/40 text-white">' + genre.artists.length + ' artists</span><div><h3 class="text-base text-white truncate">' + esc(genre.name) + '</h3><p class="text-[10px] text-white/80 truncate">' + esc(genre.artists.slice(0, 2).join(', ')) + '</p></div>';
+            btn.appendChild(content);
+            grid.appendChild(btn);
+          });
+          return;
+        }
+        $('mixradioGenresView').style.display = 'none';
+        $('mixradioDetailView').style.display = 'block';
+        $('mrGenreBanner').style.backgroundColor = g.color;
+        $('mrGenreTitle').textContent = g.name;
+        renderSeedSlots();
+        renderPokerHand(g);
+      }
+
       function renderHistory() {
         $('historyCountBadge').textContent = state.playHistory.length + ' / 500 tracks';
         const groups = {};
-        state.playHistory.forEach(h => {
+        state.playHistory.forEach((h) => {
           if (!groups[h.dateKey]) groups[h.dateKey] = [];
           groups[h.dateKey].push(h);
         });
-        $('historyContainer').innerHTML = Object.keys(groups).map(dk => {
+        $('historyContainer').innerHTML = Object.keys(groups).map((dk) => {
           const items = groups[dk];
           return (
             '<div class="space-y-2">' +
@@ -1299,7 +1045,7 @@
                 '<div><h3 class="text-xs font-semibold uppercase tracking-[0.14em] text-white">' + esc(dk) + '</h3><p class="text-[10px] text-[#8e8e8e]">' + items.length + ' track(s) played</p></div>' +
                 '<button type="button" data-date-mix="' + esc(dk) + '" class="px-2.5 py-1.5 bg-[#00aba9]/20 hover:bg-[#00aba9] text-[#00aba9] hover:text-black border border-[#00aba9]/50 text-[10px] font-bold uppercase tracking-wider rounded-lg cursor-pointer">Play Date Mix</button>' +
               '</div>' +
-              '<div class="space-y-1.5">' + items.map(it => {
+              '<div class="space-y-1.5">' + items.map((it) => {
                 const count = state.playCounts[(it.artist + '::' + it.title).toLowerCase()] || 1;
                 return (
                   '<div data-hist-play="' + esc(it.trackId) + '" class="track-card p-2.5 bg-[#1a1a1a] hover:bg-[#222226] border border-white/10 rounded-xl flex items-center justify-between gap-2.5 cursor-pointer">' +
@@ -1316,19 +1062,51 @@
         }).join('');
       }
 
+      function inferMetadataFromFile(file) {
+        const clean = String(file.name || 'Track').replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ').trim();
+        const parts = clean.split(/\s+-\s+/);
+        const artist = parts.length > 1 ? parts[0].trim() : 'Local Import';
+        const title = parts.length > 1 ? parts.slice(1).join(' - ').trim() : clean;
+        const rel = String(file.webkitRelativePath || '');
+        const folder = rel.includes('/') ? rel.split('/')[0] : 'Imported Files';
+        const palette = ['#00aba9', '#d80073', '#6a00ff', '#1ba1e2', '#fa6800', '#60a917'];
+        const color = palette[Math.abs(clean.split('').reduce((a, c) => a + c.charCodeAt(0), 0)) % palette.length];
+        return { title: title || clean, artist: artist || 'Local Import', folder, color };
+      }
+
+      function isAudioFile(file) {
+        if (!file) return false;
+        if (file.type && file.type.startsWith('audio/')) return true;
+        return /\.(mp3|flac|wav|ogg|m4a|aac|opus|wma)$/i.test(file.name || '');
+      }
+
+      function importAudioFiles(fileList) {
+        const files = Array.from(fileList || []).filter(isAudioFile);
+        if (!files.length) { showToast('No supported audio files found'); return; }
+        files.forEach((file, idx) => {
+          const meta = inferMetadataFromFile(file);
+          const id = 'local-' + Date.now() + '-' + idx + '-' + Math.random().toString(36).slice(2, 6);
+          const url = URL.createObjectURL(file);
+          localObjectUrls.set(id, url);
+          state.tracks.unshift({ id, title: meta.title, artist: meta.artist, genre: meta.folder, year: new Date().getFullYear(), color: meta.color, duration: 210, moods: ['Focus'], audioUrl: url });
+        });
+        showToast('Imported ' + files.length + ' track' + (files.length === 1 ? '' : 's'));
+        renderLibrary();
+        renderMixDetail();
+      }
+
       function renderLibrary() {
         const q = ($('librarySearchInput').value || '').trim().toLowerCase();
-        const list = state.tracks.filter(t => !q || (t.title + ' ' + t.artist + ' ' + t.genre).toLowerCase().includes(q));
+        const list = state.tracks.filter((t) => !q || (t.title + ' ' + t.artist + ' ' + t.genre).toLowerCase().includes(q));
         $('libraryCountBadge').textContent = list.length + ' tracks';
         const cur = getCurrentItem() && getCurrentItem().track;
-        $('libraryTrackList').innerHTML = list.map(t => {
+        $('libraryTrackList').innerHTML = list.map((t) => {
           const active = cur && cur.id === t.id;
-          const badge = t.audioUrl ? 'local file' : 'catalog';
           return (
             '<div data-lib-play="' + esc(t.id) + '" class="track-card p-3 bg-[#1a1a1a] border border-white/10 rounded-xl flex items-center justify-between gap-2 cursor-pointer ' + (active ? 'is-playing' : '') + '">' +
               '<div class="flex items-center gap-3 min-w-0">' +
                 '<div class="w-11 h-11 shrink-0 thumb-14 flex items-center justify-center text-xs font-bold text-white" style="background-color:' + esc(t.color) + '">' + initials(t.artist) + '</div>' +
-                '<div class="min-w-0"><div class="flex items-center gap-1.5"><p class="text-sm font-medium ' + (active ? 'text-[#00aba9]' : 'text-white') + ' truncate">' + esc(t.title) + '</p><span class="text-[9px] uppercase px-1.5 py-0.5 rounded bg-[#262626] text-[#9c9c9c] shrink-0">' + badge + '</span></div><p class="text-xs text-[#9c9c9c] truncate">' + esc(t.artist) + ' &bull; ' + esc(t.genre) + '</p></div>' +
+                '<div class="min-w-0"><div class="flex items-center gap-1.5"><p class="text-sm font-medium ' + (active ? 'text-[#00aba9]' : 'text-white') + ' truncate">' + esc(t.title) + '</p><span class="text-[9px] uppercase px-1.5 py-0.5 rounded bg-[#262626] text-[#9c9c9c] shrink-0">' + (t.audioUrl ? 'local' : 'catalog') + '</span></div><p class="text-xs text-[#9c9c9c] truncate">' + esc(t.artist) + ' &bull; ' + esc(t.genre) + '</p></div>' +
               '</div>' +
               '<span class="text-[10px] uppercase px-2.5 py-1 ' + (active && state.isPlaying ? 'bg-[#00aba9] text-black font-bold' : 'bg-[#242424] text-[#00aba9]') + ' border border-white/10 rounded-lg shrink-0">' + (active && state.isPlaying ? 'Pause' : 'Play') + '</span>' +
             '</div>'
@@ -1338,14 +1116,13 @@
 
       function renderMixDetail() {
         const isRecent = state.previewMixId === 'mix-recent';
-        const mix = isRecent ? { name: 'Recently Added', subtitle: 'Newest tracks in your library', color: '#464c56' } : (SYSTEM_MIXES.concat(state.customMixes).find(m => m.id === state.previewMixId) || SYSTEM_MIXES[0]);
+        const mix = isRecent ? { name: 'Recently Added', subtitle: 'Newest tracks in your library', color: '#464c56' } : (SYSTEM_MIXES.concat(state.customMixes).find((m) => m.id === state.previewMixId) || SYSTEM_MIXES[0]);
         $('mixDetailBanner').style.backgroundColor = mix.color || '#464c56';
         $('mixDetailTitle').textContent = mix.name;
         $('mixDetailSubtitle').textContent = mix.subtitle || '';
-        const list = state.tracks;
-        $('mixDetailCount').textContent = list.length + ' tracks';
+        $('mixDetailCount').textContent = state.tracks.length + ' tracks';
         const cur = getCurrentItem() && getCurrentItem().track;
-        $('mixDetailTrackList').innerHTML = list.map((t, idx) => {
+        $('mixDetailTrackList').innerHTML = state.tracks.map((t, idx) => {
           const active = cur && cur.id === t.id;
           return (
             '<div data-detail-play="' + idx + '" class="track-card p-2.5 bg-[#121212] hover:bg-[#1c1c1c] border border-white/10 rounded-xl flex items-center justify-between gap-2.5 cursor-pointer ' + (active ? 'is-playing' : '') + '">' +
@@ -1359,29 +1136,105 @@
         }).join('');
       }
 
-      function switchTab(id) {
-        if (id === 'recent') {
-          state.previewMixId = 'mix-recent';
-          id = 'mix-detail';
+      function applyMarquee(wrapEl, trackEl) {
+        if (!wrapEl || !trackEl) return;
+        wrapEl.classList.remove('is-scrolling', 'no-scroll');
+        requestAnimationFrame(() => {
+          const overflow = trackEl.scrollWidth - wrapEl.clientWidth;
+          if (overflow > 6) {
+            const dist = overflow + 18;
+            const dur = Math.max(6, Math.min(18, dist / 28));
+            trackEl.style.setProperty('--scroll-distance', dist + 'px');
+            trackEl.style.setProperty('--scroll-duration', dur.toFixed(1) + 's');
+            wrapEl.classList.add('is-scrolling');
+          } else {
+            wrapEl.classList.add('no-scroll');
+          }
+        });
+      }
+
+      function buildWave(startX, endX, ampScale) {
+        const midY = 18;
+        const amp = (state.isPlaying ? 7.0 : 2.6) * ampScale;
+        let d = '';
+        for (let x = startX; x <= endX; x += 2.5) {
+          const env = 0.65 + 0.35 * Math.sin(Math.PI * (x / 400));
+          const y = midY + Math.sin(x * 0.088) * amp * env;
+          d += (x === startX ? 'M ' : ' L ') + x.toFixed(1) + ' ' + y.toFixed(1);
         }
-        state.activeTab = id;
-        ['mixes', 'mix-detail', 'mixradio', 'playing', 'history', 'library', 'create'].forEach(t => {
-          const el = $('view-' + t);
-          if (el) el.classList.toggle('active-view', t === id);
-        });
-        document.querySelectorAll('.tab-btn').forEach(btn => {
-          const active = btn.dataset.tab === id || (id === 'mix-detail' && state.previewMixId === 'mix-recent' && btn.dataset.tab === 'recent');
-          btn.classList.toggle('text-white', active);
-          btn.classList.toggle('font-normal', active);
-          btn.classList.toggle('text-[#5c5c5c]', !active);
-          btn.classList.toggle('font-light', !active);
-        });
-        if (id === 'mixes') renderMixesGrid();
-        if (id === 'mix-detail') renderMixDetail();
-        if (id === 'mixradio') renderMixRadio();
-        if (id === 'history') renderHistory();
-        if (id === 'library') renderLibrary();
-        if (id === 'playing') renderNowPlaying();
+        return d;
+      }
+
+      function updateProgressUI() {
+        const item = getCurrentItem();
+        const t = (item && item.track) || state.lastTrack || DEFAULT_TRACKS[0];
+        const dur = Number(t.duration) || 222;
+        const ratio = Math.max(0, Math.min(1, state.currentTime / dur));
+        const px = ratio * 400;
+        $('currentTimeLabel').textContent = fmtTime(state.currentTime);
+        $('durationLabel').textContent = fmtTime(dur);
+        $('waveElapsedPath').setAttribute('d', buildWave(0, px, 1));
+        $('waveLeadPath').setAttribute('d', buildWave(px, 400, 0.72));
+        $('waveScrubHandle').setAttribute('cx', px.toFixed(1));
+        const hy = 18 + Math.sin(px * 0.088) * (state.isPlaying ? 7.0 : 2.6) * (0.65 + 0.35 * Math.sin(Math.PI * ratio));
+        $('waveScrubHandle').setAttribute('cy', hy.toFixed(1));
+      }
+
+      function renderQueue() {
+        $('queueList').innerHTML = state.queue.map((item, idx) => {
+          const t = item.track;
+          const isCur = idx === state.queueIndex;
+          return (
+            '<div data-q-idx="' + idx + '" class="queue-row relative w-full p-2 rounded-xl flex items-center justify-between gap-2 ' + (isCur ? 'queue-item-current' : 'bg-black/35 hover:bg-white/10 border border-transparent') + '">' +
+              '<div class="flex items-center gap-2 min-w-0 flex-1 cursor-pointer" data-q-play="' + idx + '">' +
+                '<div class="w-9 h-9 shrink-0 thumb-14 flex items-center justify-center text-[11px] font-semibold text-white" style="background-color:' + esc(t.color) + '">' + initials(t.artist) + '</div>' +
+                '<div class="min-w-0 flex-1"><p class="text-xs font-medium ' + (isCur ? 'text-[#00aba9]' : 'text-white') + ' truncate">' + (idx + 1) + '. ' + esc(t.title) + '</p><p class="text-[10px] text-white/65 truncate">' + esc(t.artist) + '</p></div>' +
+              '</div>' +
+              '<div class="flex items-center gap-1 shrink-0">' +
+                '<span class="text-[11px] text-white/65 tabular-nums mr-1">' + fmtTime(t.duration) + '</span>' +
+                '<button type="button" class="drag-handle bg-transparent border-0" data-drag-handle="' + idx + '" aria-label="Drag to reorder"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="18" x2="20" y2="18"></line></svg></button>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      function renderNowPlaying() {
+        const item = getCurrentItem();
+        const t = (item && item.track) || state.lastTrack || DEFAULT_TRACKS[0];
+        const glow = t.color || '#00aba9';
+        document.documentElement.style.setProperty('--wave-glow-color', glow);
+        $('waveElapsedPath').setAttribute('stroke', glow);
+        $('waveScrubHandle').setAttribute('stroke', glow);
+        $('prevTrackBtn').style.color = glow;
+        $('nextTrackBtn').style.color = glow;
+
+        $('npMixName').textContent = (state.activeMix && state.activeMix.name) || 'Play Me';
+        $('npTitle').textContent = t.title;
+        $('npArtist').textContent = t.artist;
+        $('npMeta').textContent = (t.genre || 'Mix') + ' • ' + (t.year || 2026);
+        $('npArtworkBox').style.backgroundColor = glow;
+        $('npArtworkBox').textContent = initials(t.artist);
+        $('npMoods').innerHTML = (t.moods || []).map((m) => '<span class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-black/50 text-white/90 border border-white/15">' + esc(m) + '</span>').join('');
+
+        $('view-playing').classList.toggle('is-paused', !state.isPlaying);
+        $('pausedPill').classList.toggle('hidden', state.isPlaying);
+        $('npSourceBadge').textContent = state.controlsHidden
+          ? (state.isPlaying ? 'Hidden • Double-tap to restore' : 'Paused (Hidden) • Double-tap to restore')
+          : (state.isPlaying ? 'Tap screen to pause • Double-tap to hide' : 'Paused • Tap screen to play');
+
+        $('miniTitle').textContent = t.title;
+        $('miniArtist').textContent = t.artist + ' • Tap or swipe up';
+        $('miniArt').style.backgroundColor = glow;
+        $('miniArt').textContent = initials(t.artist);
+        $('miniPlayIcon').innerHTML = state.isPlaying
+          ? '<rect x="6" y="5" width="4.2" height="14" rx="1"></rect><rect x="13.8" y="5" width="4.2" height="14" rx="1"></rect>'
+          : '<path d="M8 5.5v13l11-6.5z"></path>';
+
+        applyMarquee($('npTitleMarquee'), $('npTitle'));
+        applyMarquee($('npArtistMarquee'), $('npArtist'));
+        updateProgressUI();
+        renderQueue();
       }
 
       function togglePlayPause() {
@@ -1389,15 +1242,10 @@
         const track = item && item.track;
         const url = track && (track.audioUrl || localObjectUrls.get(track.id));
         if (url) {
-          if (!audioEl.paused) {
-            audioEl.pause();
-            state.isPlaying = false;
-          } else {
+          if (!audioEl.paused) { audioEl.pause(); state.isPlaying = false; }
+          else {
             if (audioEl.src !== url) audioEl.src = url;
-            audioEl.play().then(() => {
-              state.isPlaying = true;
-              renderNowPlaying(); renderLibrary(); renderMixDetail(); renderMixesGrid();
-            }).catch(() => {});
+            audioEl.play().then(() => { state.isPlaying = true; renderNowPlaying(); renderLibrary(); renderMixDetail(); }).catch(() => {});
             return;
           }
         } else {
@@ -1406,10 +1254,10 @@
         renderNowPlaying();
         renderLibrary();
         renderMixDetail();
-        renderMixesGrid();
       }
 
       function skipTrack(dir) {
+        if (!state.queue.length) return;
         state.queueIndex = (state.queueIndex + dir + state.queue.length) % state.queue.length;
         state.currentTime = 0;
         state.isPlaying = true;
@@ -1417,126 +1265,8 @@
         renderNowPlaying();
       }
 
-      // Wire navigation
-      document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
-      $('openQueueFromPlayerBtn').addEventListener('click', () => {
-        $('queueDrawerBackdrop').classList.add('open');
-      });
-      $('closeQueueBtn').addEventListener('click', () => {
-        $('queueDrawerBackdrop').classList.remove('open');
-      });
-      $('miniOpenPlayingBtn').addEventListener('click', openPlayerCard);
-      $('miniPlayPauseBtn').addEventListener('click', togglePlayPause);
-      $('collapsePlayerBtn').addEventListener('click', closePlayerCard);
-      $('playerScrim').addEventListener('click', closePlayerCard);
-      $('backFromDetailBtn').addEventListener('click', () => switchTab('mixes'));
-
-      // Library folder / file import + drag-and-drop
-      $('importFolderBtn').addEventListener('click', () => $('folderPickerInput').click());
-      $('addFilesBtn').addEventListener('click', () => $('filesPickerInput').click());
-      $('folderPickerInput').addEventListener('change', (e) => {
-        importAudioFiles(e.target.files);
-        e.target.value = '';
-      });
-      $('filesPickerInput').addEventListener('change', (e) => {
-        importAudioFiles(e.target.files);
-        e.target.value = '';
-      });
-      $('clearImportedBtn').addEventListener('click', () => {
-        localObjectUrls.forEach((url) => { try { URL.revokeObjectURL(url); } catch (_e) {} });
-        localObjectUrls.clear();
-        state.tracks = state.tracks.filter(t => !t.audioUrl);
-        renderLibrary();
-        renderMixDetail();
-        showToast('Cleared imported tracks');
-      });
-      const dropZone = $('libraryDropZone');
-      ['dragenter', 'dragover'].forEach(ev => dropZone.addEventListener(ev, (e) => {
-        e.preventDefault();
-        dropZone.classList.add('border-[#00aba9]', 'bg-[#182222]');
-      }));
-      ['dragleave', 'drop'].forEach(ev => dropZone.addEventListener(ev, (e) => {
-        e.preventDefault();
-        dropZone.classList.remove('border-[#00aba9]', 'bg-[#182222]');
-      }));
-      dropZone.addEventListener('drop', (e) => {
-        if (e.dataTransfer && e.dataTransfer.files) importAudioFiles(e.dataTransfer.files);
-      });
-
-      audioEl.addEventListener('timeupdate', () => {
-        if (!Number.isNaN(audioEl.currentTime)) {
-          state.currentTime = audioEl.currentTime;
-          const item = getCurrentItem();
-          if (item && item.track && Number.isFinite(audioEl.duration) && audioEl.duration > 0) {
-            item.track.duration = audioEl.duration;
-          }
-          updateProgressUI();
-        }
-      });
-      audioEl.addEventListener('ended', () => skipTrack(1));
-            const br = 26 * (1 - p);
-            card.classList.add('is-dragging');
-            card.style.transform = 'translate3d(0, ' + ty.toFixed(1) + 'px, 0) scale(' + sc.toFixed(3) + ')';
-            card.style.opacity = String(p.toFixed(3));
-            card.style.borderRadius = br.toFixed(1) + 'px';
-            scrim.style.opacity = String(p.toFixed(3));
-          }
-        };
-        const onUp = ev => {
-          const dyUp = upStartY - ev.clientY;
-          upStartY = null;
-          window.removeEventListener('pointermove', onMove);
-          window.removeEventListener('pointerup', onUp);
-          if (upDragging) {
-            if (dyUp > 75) openPlayerCard();
-            else closePlayerCard();
-          }
-          upDragging = false;
-        };
-        window.addEventListener('pointermove', onMove);
-        window.addEventListener('pointerup', onUp);
-      });
-
-      // Interactive swipe-DOWN on the Now Playing card to shrink & slide it back down
-      let downStartY = null;
-      let downDragging = false;
-      $('view-playing').addEventListener('pointerdown', e => {
-        if (!state.playerOpen || e.target.closest('button') || e.target.closest('#waveProgressBar')) return;
-        downStartY = e.clientY;
-        downDragging = false;
-        const card = $('view-playing');
-        const scrim = $('playerScrim');
-        const onMove = ev => {
-          if (downStartY === null) return;
-          const dy = ev.clientY - downStartY;
-          if (dy > 10) {
-            downDragging = true;
-            const p = Math.min(1, dy / 280);
-            const sc = 1 - p * 0.16;
-            const br = p * 26;
-            card.classList.add('is-dragging');
-            card.style.transform = 'translate3d(0, ' + (dy * 0.82).toFixed(1) + 'px, 0) scale(' + sc.toFixed(3) + ')';
-            card.style.opacity = String((1 - p * 0.42).toFixed(3));
-            card.style.borderRadius = br.toFixed(1) + 'px';
-            scrim.style.opacity = String((1 - p).toFixed(3));
-          }
-        };
-        const onUp = ev => {
-          const dy = ev.clientY - downStartY;
-          downStartY = null;
-          window.removeEventListener('pointermove', onMove);
-          window.removeEventListener('pointerup', onUp);
-          if (downDragging) {
-            if (dy > 90) closePlayerCard();
-            else openPlayerCard();
-          }
-          downDragging = false;
-        };
-        window.addEventListener('pointermove', onMove);
-        window.addEventListener('pointerup', onUp);
-      });
-
-      // Clicking the rotating tip opens that section with its callout instructions
+      // Event wiring
+      document.querySelectorAll('.tab-btn').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
       $('rotatingTipBtn').addEventListener('click', () => {
         const tip = INSTRUCTION_TIPS[currentTipIdx];
         if (!tip) return;
@@ -1544,9 +1274,53 @@
         if (typeof tip.action === 'function') tip.action();
         showFeatureCallout(tip);
       });
-      $('dismissCalloutBtn').addEventListener('click', hideFeatureCallout);
+      $('dismissCalloutBtn').addEventListener('click', () => $('featureCalloutBanner').classList.remove('open'));
 
-      // Update 12 & 13: Single-tap to play/pause, double-tap to hide/restore UI
+      $('miniOpenPlayingBtn').addEventListener('click', openPlayerCard);
+      $('miniPlayPauseBtn').addEventListener('click', togglePlayPause);
+      $('collapsePlayerBtn').addEventListener('click', closePlayerCard);
+      $('playerScrim').addEventListener('click', closePlayerCard);
+      $('backFromDetailBtn').addEventListener('click', () => switchTab('mixes'));
+      $('backToGenresBtn').addEventListener('click', () => { state.selectedGenreId = null; renderMixRadio(); });
+      $('toggleAutoFlipBtn').addEventListener('click', () => {
+        state.autoFlip = !state.autoFlip;
+        $('toggleAutoFlipBtn').textContent = 'Auto Flip: ' + (state.autoFlip ? 'ON' : 'OFF');
+      });
+      $('openQueueFromPlayerBtn').addEventListener('click', () => $('queueDrawerBackdrop').classList.add('open'));
+      $('closeQueueBtn').addEventListener('click', () => $('queueDrawerBackdrop').classList.remove('open'));
+      $('prevTrackBtn').addEventListener('click', () => skipTrack(-1));
+      $('nextTrackBtn').addEventListener('click', () => skipTrack(1));
+
+      // Library import & search
+      $('librarySearchInput').addEventListener('input', renderLibrary);
+      $('importFolderBtn').addEventListener('click', () => $('folderPickerInput').click());
+      $('addFilesBtn').addEventListener('click', () => $('filesPickerInput').click());
+      $('folderPickerInput').addEventListener('change', (e) => { importAudioFiles(e.target.files); e.target.value = ''; });
+      $('filesPickerInput').addEventListener('change', (e) => { importAudioFiles(e.target.files); e.target.value = ''; });
+      $('clearImportedBtn').addEventListener('click', () => {
+        localObjectUrls.forEach((url) => { try { URL.revokeObjectURL(url); } catch (_e) {} });
+        localObjectUrls.clear();
+        state.tracks = state.tracks.filter((t) => !t.audioUrl);
+        renderLibrary();
+        renderMixDetail();
+        showToast('Cleared imported tracks');
+      });
+      const dropZone = $('libraryDropZone');
+      ['dragenter', 'dragover'].forEach((ev) => dropZone.addEventListener(ev, (e) => { e.preventDefault(); dropZone.classList.add('border-[#00aba9]', 'bg-[#182222]'); }));
+      ['dragleave', 'drop'].forEach((ev) => dropZone.addEventListener(ev, (e) => { e.preventDefault(); dropZone.classList.remove('border-[#00aba9]', 'bg-[#182222]'); }));
+      dropZone.addEventListener('drop', (e) => { if (e.dataTransfer && e.dataTransfer.files) importAudioFiles(e.dataTransfer.files); });
+
+      audioEl.addEventListener('timeupdate', () => {
+        if (!Number.isNaN(audioEl.currentTime)) {
+          state.currentTime = audioEl.currentTime;
+          const item = getCurrentItem();
+          if (item && item.track && Number.isFinite(audioEl.duration) && audioEl.duration > 0) item.track.duration = audioEl.duration;
+          updateProgressUI();
+        }
+      });
+      audioEl.addEventListener('ended', () => skipTrack(1));
+
+      // Tap-to-play/pause & double-tap-to-hide on Now Playing
       let npTapTimer = null;
       function onSurfaceTap(e) {
         if (e.target.closest('button')) return;
@@ -1562,15 +1336,68 @@
           togglePlayPause();
           const flash = $('tapStateFlash'), icon = $('tapStateIcon');
           icon.innerHTML = state.isPlaying ? '<path d="M8 5.5v13l11-6.5z"></path>' : '<rect x="6" y="5" width="4.2" height="14" rx="1"></rect><rect x="13.8" y="5" width="4.2" height="14" rx="1"></rect>';
-          flash.classList.remove('show');
-          void flash.offsetWidth;
-          flash.classList.add('show');
+          flash.classList.remove('show'); void flash.offsetWidth; flash.classList.add('show');
         }, 260);
       }
       $('playerSwipeZone').addEventListener('click', onSurfaceTap);
       $('npMetaTapZone').addEventListener('click', onSurfaceTap);
 
-      // Update 12: Smoothed Like / Dislike animations
+      // Card-style swipe UP on mini player & swipe DOWN on Now Playing card
+      let upStartY = null, upDragging = false;
+      $('miniPlayerBar').addEventListener('pointerdown', (e) => {
+        if (state.playerOpen || e.target.closest('#miniPlayPauseBtn')) return;
+        upStartY = e.clientY; upDragging = false;
+        const card = $('view-playing'), scrim = $('playerScrim');
+        const onMove = (ev) => {
+          if (upStartY === null) return;
+          const dyUp = upStartY - ev.clientY;
+          if (dyUp > 8) {
+            upDragging = true;
+            const p = Math.min(1, dyUp / 280);
+            card.classList.add('is-dragging');
+            card.style.transform = 'translate3d(0, ' + (window.innerHeight * 0.62 * (1 - p)).toFixed(1) + 'px, 0) scale(' + (0.84 + p * 0.16).toFixed(3) + ')';
+            card.style.opacity = String(p.toFixed(3));
+            card.style.borderRadius = (26 * (1 - p)).toFixed(1) + 'px';
+            scrim.style.opacity = String(p.toFixed(3));
+          }
+        };
+        const onUp = (ev) => {
+          const dyUp = upStartY - ev.clientY; upStartY = null;
+          window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp);
+          if (upDragging) { if (dyUp > 75) openPlayerCard(); else closePlayerCard(); }
+          upDragging = false;
+        };
+        window.addEventListener('pointermove', onMove); window.addEventListener('pointerup', onUp);
+      });
+
+      let downStartY = null, downDragging = false;
+      $('view-playing').addEventListener('pointerdown', (e) => {
+        if (!state.playerOpen || e.target.closest('button') || e.target.closest('#waveProgressBar')) return;
+        downStartY = e.clientY; downDragging = false;
+        const card = $('view-playing'), scrim = $('playerScrim');
+        const onMove = (ev) => {
+          if (downStartY === null) return;
+          const dy = ev.clientY - downStartY;
+          if (dy > 10) {
+            downDragging = true;
+            const p = Math.min(1, dy / 280);
+            card.classList.add('is-dragging');
+            card.style.transform = 'translate3d(0, ' + (dy * 0.82).toFixed(1) + 'px, 0) scale(' + (1 - p * 0.16).toFixed(3) + ')';
+            card.style.opacity = String((1 - p * 0.42).toFixed(3));
+            card.style.borderRadius = (p * 26).toFixed(1) + 'px';
+            scrim.style.opacity = String((1 - p).toFixed(3));
+          }
+        };
+        const onUp = (ev) => {
+          const dy = ev.clientY - downStartY; downStartY = null;
+          window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp);
+          if (downDragging) { if (dy > 90) closePlayerCard(); else openPlayerCard(); }
+          downDragging = false;
+        };
+        window.addEventListener('pointermove', onMove); window.addEventListener('pointerup', onUp);
+      });
+
+      // Like / Dislike animations
       $('thumbsDownBtn').addEventListener('click', function () {
         this.style.position = 'relative';
         this.classList.remove('thumb-bounce'); void this.offsetWidth; this.classList.add('thumb-bounce');
@@ -1587,9 +1414,9 @@
         showToast('Liked • Boosted in mixes');
       });
 
-      // Update 8: Long-press home tile resizing
+      // Home tile long-press resize
       let tTimer = null, tLong = false, tX = 0, tY = 0, activeResizeId = null;
-      $('mixesGrid').addEventListener('pointerdown', e => {
+      $('mixesGrid').addEventListener('pointerdown', (e) => {
         const btn = e.target.closest('[data-resize-id]');
         if (!btn) return;
         const wrap = btn.closest('.tile-wrap');
@@ -1601,7 +1428,7 @@
           activeResizeId = btn.dataset.resizeId;
           $('menuTileName').textContent = btn.dataset.resizeName || 'Tile';
           const curSize = state.tileSizes[activeResizeId] || ((activeResizeId === 'hub-now-playing' || activeResizeId === 'hub-mixradio') ? 'large' : 'square');
-          $('menuSizeOptions').querySelectorAll('[data-pick-size]').forEach(sb => {
+          $('menuSizeOptions').querySelectorAll('[data-pick-size]').forEach((sb) => {
             const on = sb.dataset.pickSize === curSize;
             sb.classList.toggle('bg-[#00aba9]', on);
             sb.classList.toggle('text-black', on);
@@ -1610,26 +1437,26 @@
           $('tileMenuBackdrop').classList.add('open');
         }, 420);
       });
-      $('mixesGrid').addEventListener('pointermove', e => {
+      $('mixesGrid').addEventListener('pointermove', (e) => {
         if (tTimer && Math.hypot(e.clientX - tX, e.clientY - tY) > 12) {
           clearTimeout(tTimer); tTimer = null;
-          $('mixesGrid').querySelectorAll('.tile-longpress-active').forEach(el => el.classList.remove('tile-longpress-active'));
+          $('mixesGrid').querySelectorAll('.tile-longpress-active').forEach((el) => el.classList.remove('tile-longpress-active'));
         }
       });
-      ['pointerup', 'pointercancel'].forEach(ev => $('mixesGrid').addEventListener(ev, () => {
+      ['pointerup', 'pointercancel'].forEach((ev) => $('mixesGrid').addEventListener(ev, () => {
         clearTimeout(tTimer); tTimer = null;
-        $('mixesGrid').querySelectorAll('.tile-longpress-active').forEach(el => el.classList.remove('tile-longpress-active'));
+        $('mixesGrid').querySelectorAll('.tile-longpress-active').forEach((el) => el.classList.remove('tile-longpress-active'));
       }));
-      $('mixesGrid').addEventListener('click', e => {
+      $('mixesGrid').addEventListener('click', (e) => {
         if (tLong) { tLong = false; return; }
-        if (e.target.closest('[data-open-playing]')) { switchTab('playing'); return; }
+        if (e.target.closest('[data-open-playing]')) { openPlayerCard(); return; }
         if (e.target.closest('[data-open-mixradio]')) { state.selectedGenreId = null; switchTab('mixradio'); return; }
         const m = e.target.closest('[data-mix-id]');
         if (m) { state.previewMixId = m.dataset.mixId; switchTab('mix-detail'); }
       });
       $('closeTileMenuBtn').addEventListener('click', () => $('tileMenuBackdrop').classList.remove('open'));
-      $('tileMenuBackdrop').addEventListener('click', e => { if (e.target === $('tileMenuBackdrop')) $('tileMenuBackdrop').classList.remove('open'); });
-      $('menuSizeOptions').addEventListener('click', e => {
+      $('tileMenuBackdrop').addEventListener('click', (e) => { if (e.target === $('tileMenuBackdrop')) $('tileMenuBackdrop').classList.remove('open'); });
+      $('menuSizeOptions').addEventListener('click', (e) => {
         const b = e.target.closest('[data-pick-size]');
         if (!b || !activeResizeId) return;
         state.tileSizes[activeResizeId] = b.dataset.pickSize;
@@ -1639,13 +1466,13 @@
       });
 
       // MixRadio genre & slots
-      $('mixradioGenresGrid').addEventListener('click', e => {
+      $('mixradioGenresGrid').addEventListener('click', (e) => {
         const b = e.target.closest('[data-genre-id]');
         if (!b) return;
         state.selectedGenreId = b.dataset.genreId;
         renderMixRadio();
       });
-      $('selectedArtistsSlots').addEventListener('click', e => {
+      $('selectedArtistsSlots').addEventListener('click', (e) => {
         const b = e.target.closest('[data-rm-slot]');
         if (!b) return;
         state.seedSlots[parseInt(b.dataset.rmSlot, 10)] = null;
@@ -1655,73 +1482,69 @@
       $('generateMrMixBtn').addEventListener('click', () => {
         const seeds = state.seedSlots.filter(Boolean);
         state.activeMix = { id: 'mr-gen', name: seeds[0] + ' Radio', subtitle: seeds.length + ' seed artists', color: '#00aba9' };
-        state.queue = state.tracks.map(t => ({ track: t, reason: 'mixradio' }));
+        state.queue = state.tracks.map((t) => ({ track: t, reason: 'mixradio' }));
         state.queueIndex = 0; state.currentTime = 0; state.isPlaying = true;
         recordPlay(state.activeMix, state.queue[0].track);
-        switchTab('playing');
+        openPlayerCard();
       });
 
-      // Library, History & Detail play handlers
-      $('libraryTrackList').addEventListener('click', e => {
+      // Library, Detail, History & Create
+      $('libraryTrackList').addEventListener('click', (e) => {
         const el = e.target.closest('[data-lib-play]');
         if (!el) return;
-        playTrackById(el.dataset.libPlay, { id: 'library', name: 'Library', color: '#00aba9' });
+        const idx = state.tracks.findIndex((t) => t.id === el.dataset.libPlay);
+        if (idx === -1) return;
+        state.queue = state.tracks.map((t) => ({ track: t, reason: 'library' }));
+        state.queueIndex = idx; state.currentTime = 0; state.isPlaying = true;
+        recordPlay({ name: 'Library' }, state.tracks[idx]);
+        renderLibrary(); renderNowPlaying();
       });
-      $('mixDetailTrackList').addEventListener('click', e => {
+      $('mixDetailTrackList').addEventListener('click', (e) => {
         const el = e.target.closest('[data-detail-play]');
         if (!el) return;
         const idx = parseInt(el.dataset.detailPlay, 10);
-        const track = state.tracks[idx];
-        if (!track) return;
-        playTrackById(track.id, state.activeMix);
-      });
-      $('mixDetailTrackList').addEventListener('click', e => {
-        const el = e.target.closest('[data-detail-play]');
-        if (!el) return;
-        const idx = parseInt(el.dataset.detailPlay, 10);
-        state.queue = state.tracks.map(t => ({ track: t, reason: 'mix' }));
+        if (!state.tracks[idx]) return;
+        state.queue = state.tracks.map((t) => ({ track: t, reason: 'mix' }));
         state.queueIndex = idx; state.currentTime = 0; state.isPlaying = true;
         recordPlay(state.activeMix, state.tracks[idx]);
         renderMixDetail(); renderNowPlaying();
       });
-      $('launchMixDetailBtn').addEventListener('click', () => { state.queue = state.tracks.map(t => ({ track: t })); state.queueIndex = 0; state.currentTime = 0; state.isPlaying = true; recordPlay(state.activeMix, state.queue[0].track); switchTab('playing'); });
+      $('launchMixDetailBtn').addEventListener('click', () => { state.queue = state.tracks.map((t) => ({ track: t })); state.queueIndex = 0; state.currentTime = 0; state.isPlaying = true; recordPlay(state.activeMix, state.queue[0].track); openPlayerCard(); });
       $('shuffleMixDetailBtn').addEventListener('click', () => {
-        state.queue = state.tracks.slice().sort(() => Math.random() - 0.5).map(t => ({ track: t }));
+        state.queue = state.tracks.slice().sort(() => Math.random() - 0.5).map((t) => ({ track: t }));
         state.queueIndex = 0; state.currentTime = 0; state.isPlaying = true;
-        recordPlay(state.activeMix, state.queue[0].track); switchTab('playing');
+        recordPlay(state.activeMix, state.queue[0].track); openPlayerCard();
       });
-      $('historyContainer').addEventListener('click', e => {
+      $('historyContainer').addEventListener('click', (e) => {
         const mb = e.target.closest('[data-date-mix]');
         if (mb) {
           const dk = mb.dataset.dateMix;
-          const entries = state.playHistory.filter(h => h.dateKey === dk);
+          const entries = state.playHistory.filter((h) => h.dateKey === dk);
           state.activeMix = { id: 'date-' + dk, name: 'History • ' + dk, color: '#00aba9' };
-          state.queue = entries.map(h => ({ track: state.tracks.find(t => t.id === h.trackId) || Object.assign({ duration: 210, moods: [] }, h) }));
+          state.queue = entries.map((h) => ({ track: state.tracks.find((t) => t.id === h.trackId) || Object.assign({ duration: 210, moods: [] }, h) }));
           state.queueIndex = 0; state.currentTime = 0; state.isPlaying = true;
-          switchTab('playing');
+          openPlayerCard();
           return;
         }
         const pe = e.target.closest('[data-hist-play]');
         if (pe) {
-          const t = state.tracks.find(x => x.id === pe.dataset.histPlay);
+          const t = state.tracks.find((x) => x.id === pe.dataset.histPlay);
           if (!t) return;
           state.queue = [{ track: t }]; state.queueIndex = 0; state.currentTime = 0; state.isPlaying = true;
           recordPlay({ name: 'History' }, t); renderNowPlaying();
         }
       });
-
-      // Create custom mix
       $('saveNewMixBtn').addEventListener('click', () => {
         const name = ($('newMixName').value || '').trim();
         if (!name) return;
-        state.customMixes.push({ id: 'custom-' + Date.now(), name: name, subtitle: ($('newMixSubtitle').value || 'Custom mix').trim(), color: '#00aba9', span: 1, type: 'custom' });
+        state.customMixes.push({ id: 'custom-' + Date.now(), name, subtitle: ($('newMixSubtitle').value || 'Custom mix').trim(), color: '#00aba9', type: 'custom' });
         $('newMixName').value = ''; $('newMixSubtitle').value = '';
         saveState(); showToast('Pinned "' + name + '" to home'); switchTab('mixes');
       });
 
-      // Update 14: Queue click & 3-bar drag handle reorder
+      // Queue click & 3-bar drag handle reorder
       let qFrom = null, qOver = null, qRow = null, qAfter = false;
-      $('queueList').addEventListener('click', e => {
+      $('queueList').addEventListener('click', (e) => {
         if (e.target.closest('[data-drag-handle]')) return;
         const p = e.target.closest('[data-q-play]');
         if (!p) return;
@@ -1729,7 +1552,7 @@
         recordPlay(state.activeMix, getCurrentItem().track); renderNowPlaying();
         $('queueDrawerBackdrop').classList.remove('open');
       });
-      function clearQ() { $('queueList').querySelectorAll('.queue-row').forEach(r => r.classList.remove('drop-target-above', 'drop-target-below')); }
+      function clearQ() { $('queueList').querySelectorAll('.queue-row').forEach((r) => r.classList.remove('drop-target-above', 'drop-target-below')); }
       function onQMove(e) {
         if (qFrom === null) return;
         if (e.cancelable) e.preventDefault();
@@ -1759,10 +1582,9 @@
           renderQueue();
         }
         qFrom = null; qOver = null; qRow = null;
-        window.removeEventListener('pointermove', onQMove);
-        window.removeEventListener('pointerup', onQUp);
+        window.removeEventListener('pointermove', onQMove); window.removeEventListener('pointerup', onQUp);
       }
-      $('queueList').addEventListener('pointerdown', e => {
+      $('queueList').addEventListener('pointerdown', (e) => {
         const h = e.target.closest('[data-drag-handle]');
         if (!h) return;
         e.preventDefault();
@@ -1772,7 +1594,7 @@
         window.addEventListener('pointermove', onQMove, { passive: false });
         window.addEventListener('pointerup', onQUp);
       });
-      // Simulated playback clock (only advances when playing a non-local catalog track)
+
       setInterval(() => {
         const item = getCurrentItem();
         const hasLocalAudio = item && item.track && (item.track.audioUrl || localObjectUrls.has(item.track.id));
@@ -1783,20 +1605,16 @@
         else updateProgressUI();
       }, 1000);
 
-      setInterval(() => {
-        if (state.activeTab === 'mixes') rotateTip();
-      }, 4200);
-
+      setInterval(() => { if (state.activeTab === 'mixes') rotateTip(); }, 4200);
       setInterval(() => {
         if (!state.autoFlip || state.activeTab !== 'mixes') return;
-        const ids = ['hub-now-playing', 'hub-mixradio'].concat(SYSTEM_MIXES.map(m => m.id), state.customMixes.map(m => m.id));
+        const ids = ['hub-now-playing', 'hub-mixradio'].concat(SYSTEM_MIXES.map((m) => m.id), state.customMixes.map((m) => m.id));
         const pick = ids[Math.floor(Math.random() * ids.length)];
         const btn = document.querySelector('#mixesGrid [data-resize-id="' + pick + '"]');
         if (state.flippedIds.has(pick)) { state.flippedIds.delete(pick); if (btn) btn.classList.remove('flipped'); }
         else { state.flippedIds.add(pick); if (btn) btn.classList.add('flipped'); }
       }, 3600);
 
-      // Initialize
       loadState();
       switchTab('mixes');
       renderNowPlaying();
