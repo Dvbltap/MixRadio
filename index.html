@@ -1,6 +1,11 @@
 <!DOCTYPE html>
 <html lang="en" class="dark">
 <head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Nokia MixRadio (Lumia Edition)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
     /* Update 7: Card-style Now Playing overlay with dimmed scrim & rounded corners during drag/transition */
     #playerScrim {
       position: fixed;
@@ -531,19 +536,10 @@
     .app-view.active-view { display: block; }
     #view-playing.app-view,
     #view-playing.app-view.active-view { display: flex; }
-
-    /* Quick preview switcher strip so every view/drawer is reachable in one tap */
-    #previewViewBar {
-      position: sticky;
-      top: 0;
-      z-index: 35;
-      background: rgba(18, 18, 18, 0.92);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-    }
   </style>
 </head>
 <body class="bg-[#121212] text-white antialiased">
+  <div id="playerScrim" aria-hidden="true"></div>
   <div class="max-w-lg mx-auto min-h-screen flex flex-col px-4 pt-3 pb-24">
     <!-- Top Brand Header -->
     <header class="flex items-center justify-between mb-2">
@@ -564,19 +560,6 @@
       <button type="button" data-tab="library" class="tab-btn text-2xl font-light tracking-tight whitespace-nowrap pb-2 transition text-[#5c5c5c] hover:text-[#c4c4c4] cursor-pointer bg-transparent border-0">library</button>
       <button type="button" data-tab="create" class="tab-btn text-2xl font-light tracking-tight whitespace-nowrap pb-2 transition text-[#5c5c5c] hover:text-[#c4c4c4] cursor-pointer bg-transparent border-0">create</button>
     </nav>
-
-    <!-- Preview View Switcher (guaranteed visible controls for switching views & overlays) -->
-    <div id="previewViewBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1.5 mb-3 border-b border-white/10" aria-label="Preview view switcher">
-      <button type="button" data-preview-view="mixes" class="preview-chip px-2.5 py-1 rounded-md text-[10px] font-semibold uppercase tracking-wider bg-[#00aba9] text-black border-0 cursor-pointer shrink-0">Mixes</button>
-      <button type="button" data-preview-view="recent" class="preview-chip px-2.5 py-1 rounded-md text-[10px] font-semibold uppercase tracking-wider bg-[#1a1a1a] text-white/80 border border-white/10 cursor-pointer shrink-0">Recent</button>
-      <button type="button" data-preview-view="mixradio" class="preview-chip px-2.5 py-1 rounded-md text-[10px] font-semibold uppercase tracking-wider bg-[#1a1a1a] text-white/80 border border-white/10 cursor-pointer shrink-0">MixRadio</button>
-      <button type="button" data-preview-view="history" class="preview-chip px-2.5 py-1 rounded-md text-[10px] font-semibold uppercase tracking-wider bg-[#1a1a1a] text-white/80 border border-white/10 cursor-pointer shrink-0">History</button>
-      <button type="button" data-preview-view="library" class="preview-chip px-2.5 py-1 rounded-md text-[10px] font-semibold uppercase tracking-wider bg-[#1a1a1a] text-white/80 border border-white/10 cursor-pointer shrink-0">Library</button>
-      <button type="button" data-preview-view="create" class="preview-chip px-2.5 py-1 rounded-md text-[10px] font-semibold uppercase tracking-wider bg-[#1a1a1a] text-white/80 border border-white/10 cursor-pointer shrink-0">Create</button>
-      <button type="button" data-preview-view="playing" class="preview-chip px-2.5 py-1 rounded-md text-[10px] font-semibold uppercase tracking-wider bg-[#1a1a1a] text-[#00aba9] border border-[#00aba9]/40 cursor-pointer shrink-0">Now Playing</button>
-      <button type="button" data-preview-view="queue" class="preview-chip px-2.5 py-1 rounded-md text-[10px] font-semibold uppercase tracking-wider bg-[#1a1a1a] text-white/80 border border-white/10 cursor-pointer shrink-0">Queue</button>
-      <button type="button" data-preview-view="resize" class="preview-chip px-2.5 py-1 rounded-md text-[10px] font-semibold uppercase tracking-wider bg-[#1a1a1a] text-white/80 border border-white/10 cursor-pointer shrink-0">Resize Tile</button>
-    </div>
 
     <!-- VIEW 1: MIXES (Live Tiles + Dedicated Now Playing Tile + Long-Press Resize) -->
     <section id="view-mixes" class="app-view active-view">
@@ -662,6 +645,24 @@
         </div>
         <span id="libraryCountBadge" class="text-[10px] uppercase tracking-wider px-2.5 py-1 bg-[#1a1a1a] text-[#a6a6a6] border border-white/10 rounded-lg">0 tracks</span>
       </div>
+
+      <!-- Import Music Folder or Files -->
+      <div id="libraryDropZone" class="p-3.5 bg-[#1a1a1a] border border-dashed border-white/20 rounded-xl transition space-y-2.5">
+        <div>
+          <p class="text-xs text-white font-medium">Import Music Folder or Files</p>
+          <p class="text-[11px] text-[#8e8e8e] mt-0.5 leading-relaxed">
+            Pick a folder to scan nested MP3, FLAC, WAV, OGG, or M4A files, choose individual tracks, or drop files here.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="importFolderBtn" type="button" class="px-3 py-2 bg-[#00aba9] hover:bg-[#14c2c0] text-black text-[11px] font-bold uppercase tracking-wider rounded-lg cursor-pointer">Import Folder</button>
+          <button id="addFilesBtn" type="button" class="px-3 py-2 bg-[#1ba1e2] hover:bg-[#35b2ef] text-black text-[11px] font-bold uppercase tracking-wider rounded-lg cursor-pointer">Add Files</button>
+          <button id="clearImportedBtn" type="button" class="px-2.5 py-1.5 bg-[#222222] hover:bg-[#2e2e2e] text-[#d4d4d4] text-[10px] uppercase tracking-wider border border-white/10 rounded-lg cursor-pointer">Clear Imported</button>
+        </div>
+        <input id="folderPickerInput" type="file" webkitdirectory directory multiple accept="audio/*,.mp3,.flac,.wav,.ogg,.m4a,.aac" class="hidden" />
+        <input id="filesPickerInput" type="file" multiple accept="audio/*,.mp3,.flac,.wav,.ogg,.m4a,.aac" class="hidden" />
+      </div>
+
       <input id="librarySearchInput" type="text" placeholder="Search title, artist, or genre..." class="w-full px-3 py-2 bg-[#1a1a1a] border border-white/10 rounded-xl text-xs text-white placeholder-[#6e6e6e] focus:outline-none focus:border-[#00aba9]" />
       <div id="libraryTrackList" class="space-y-2"></div>
     </section>
@@ -907,6 +908,10 @@
       ];
 
       const artistImgCache = {};
+      const localObjectUrls = new Map();
+      const audioEl = new Audio();
+      audioEl.preload = 'metadata';
+
       const state = {
         tracks: DEFAULT_TRACKS.slice(),
         customMixes: [],
@@ -936,21 +941,6 @@
           'linkin park::analog anthem': 9
         }
       };
-
-      function syncPreviewChips() {
-        const current = $('queueDrawerBackdrop').classList.contains('open')
-          ? 'queue'
-          : ($('tileMenuBackdrop').classList.contains('open')
-            ? 'resize'
-            : (state.playerOpen
-              ? 'playing'
-              : (state.activeTab === 'mix-detail' && state.previewMixId === 'mix-recent' ? 'recent' : state.activeTab)));
-        document.querySelectorAll('.preview-chip').forEach((chip) => {
-          const on = chip.dataset.previewView === current;
-          chip.className = 'preview-chip px-2.5 py-1 rounded-md text-[10px] font-semibold uppercase tracking-wider border cursor-pointer shrink-0 ' +
-            (on ? 'bg-[#00aba9] text-black border-[#00aba9]' : 'bg-[#1a1a1a] text-white/80 border-white/10 hover:border-[#00aba9]/60');
-        });
-      }
 
       function resetPlayerCardInline() {
         const card = $('view-playing');
@@ -1013,7 +1003,6 @@
         if (id === 'mixradio') renderMixRadio();
         if (id === 'history') renderHistory();
         if (id === 'library') renderLibrary();
-        syncPreviewChips();
       }
 
       // Rotating short-form tips under the horizontal nav row
@@ -1136,219 +1125,90 @@
         return state.queue[state.queueIndex] || null;
       }
 
-      function recordPlay(mix, track) {
-        if (!track) return;
-        state.lastTrack = { id: track.id, title: track.title, artist: track.artist, genre: track.genre, color: track.color, mixName: (mix && mix.name) || 'Play Me' };
-        const key = (track.artist + '::' + track.title).toLowerCase();
-        state.playCounts[key] = (state.playCounts[key] || 0) + 1;
-        const now = new Date();
-        const dk = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
-        state.playHistory.unshift({
-          trackId: track.id, title: track.title, artist: track.artist, genre: track.genre, color: track.color,
-          dateKey: dk, playedAt: now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
-        });
-        if (state.playHistory.length > 500) state.playHistory = state.playHistory.slice(0, 500);
-        if ('mediaSession' in navigator) {
-          try {
-            navigator.mediaSession.metadata = new MediaMetadata({ title: track.title, artist: track.artist, album: (mix && mix.name) || 'MixRadio' });
-          } catch (_e) {}
+      function inferMetadataFromFile(file) {
+        const clean = String(file.name || 'Track').replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ').trim();
+        const parts = clean.split(/\s+-\s+/);
+        const artist = parts.length > 1 ? parts[0].trim() : 'Local Import';
+        const title = parts.length > 1 ? parts.slice(1).join(' - ').trim() : clean;
+        const rel = String(file.webkitRelativePath || '');
+        const folder = rel.includes('/') ? rel.split('/')[0] : 'Imported Files';
+        const palette = ['#00aba9', '#d80073', '#6a00ff', '#1ba1e2', '#fa6800', '#60a917'];
+        const color = palette[Math.abs(clean.split('').reduce((a, c) => a + c.charCodeAt(0), 0)) % palette.length];
+        return { title: title || clean, artist: artist || 'Local Import', folder, color };
+      }
+
+      function isAudioFile(file) {
+        if (!file) return false;
+        if (file.type && file.type.startsWith('audio/')) return true;
+        return /\.(mp3|flac|wav|ogg|m4a|aac|opus|wma)$/i.test(file.name || '');
+      }
+
+      function importAudioFiles(fileList) {
+        const files = Array.from(fileList || []).filter(isAudioFile);
+        if (!files.length) {
+          showToast('No supported audio files found');
+          return;
         }
-        saveState();
-      }
-
-      function buildWavePath(startX, endX, amp) {
-        let d = '';
-        for (let x = startX; x <= endX; x += 4) {
-          const env = 0.65 + 0.35 * Math.sin(Math.PI * (x / 400));
-          const y = 18 + Math.sin(x * 0.088 + state.currentTime * 0.4) * amp * env;
-          d += (x === startX ? 'M ' : ' L ') + x.toFixed(1) + ' ' + y.toFixed(1);
-        }
-        return d;
-      }
-
-      function updateProgressUI() {
-        const item = getCurrentItem();
-        const track = item && item.track;
-        const dur = (track && track.duration) || 222;
-        const ratio = Math.max(0, Math.min(1, state.currentTime / dur));
-        const px = ratio * 400;
-        const color = (track && track.color) || '#00aba9';
-        document.documentElement.style.setProperty('--wave-glow-color', color);
-        const amp = state.isPlaying ? 7.0 : 2.6;
-        $('waveElapsedPath').setAttribute('d', buildWavePath(0, Math.max(4, px), amp));
-        $('waveElapsedPath').setAttribute('stroke', color);
-        $('waveLeadPath').setAttribute('d', buildWavePath(px, 400, 2.2));
-        $('waveScrubHandle').setAttribute('cx', px.toFixed(1));
-        $('waveScrubHandle').setAttribute('stroke', color);
-        $('prevTrackBtn').style.color = color;
-        $('nextTrackBtn').style.color = color;
-        $('currentTimeLabel').textContent = fmtTime(state.currentTime);
-        $('durationLabel').textContent = fmtTime(dur);
-      }
-
-      function applyMarquee(wrapId, trackId) {
-        const w = $(wrapId), t = $(trackId);
-        if (!w || !t) return;
-        w.classList.remove('is-scrolling', 'no-scroll');
-        requestAnimationFrame(() => {
-          const ov = t.scrollWidth - w.clientWidth;
-          if (ov > 6) {
-            const dist = ov + 18;
-            t.style.setProperty('--scroll-distance', dist + 'px');
-            t.style.setProperty('--scroll-duration', Math.max(6, Math.min(18, dist / 28)).toFixed(1) + 's');
-            w.classList.add('is-scrolling');
-          } else {
-            w.classList.add('no-scroll');
-          }
+        let added = 0;
+        files.forEach((file, idx) => {
+          const meta = inferMetadataFromFile(file);
+          const id = 'local-' + Date.now() + '-' + idx + '-' + Math.random().toString(36).slice(2, 6);
+          const url = URL.createObjectURL(file);
+          localObjectUrls.set(id, url);
+          state.tracks.unshift({
+            id,
+            title: meta.title,
+            artist: meta.artist,
+            genre: meta.folder,
+            year: new Date().getFullYear(),
+            color: meta.color,
+            duration: 210,
+            moods: ['Focus'],
+            isLocal: true,
+            audioUrl: url
+          });
+          added += 1;
         });
+        showToast('Imported ' + added + ' track' + (added === 1 ? '' : 's'));
+        renderLibrary();
+        renderMixDetail();
       }
 
-      function renderNowPlaying() {
-        const item = getCurrentItem();
-        const track = item ? item.track : state.tracks[0];
-        const playSvg = '<path d="M8 5.5v13l11-6.5z"></path>';
-        const pauseSvg = '<rect x="6" y="5" width="4.2" height="14" rx="1"></rect><rect x="13.8" y="5" width="4.2" height="14" rx="1"></rect>';
+      function playTrackById(trackId, mixInfo) {
+        const idx = state.tracks.findIndex(t => t.id === trackId);
+        if (idx === -1) return;
+        const track = state.tracks[idx];
+        const current = getCurrentItem();
+        if (current && current.track.id === track.id) {
+          togglePlayPause();
+          return;
+        }
+        state.activeMix = mixInfo || { id: 'library', name: 'Library', color: track.color };
+        state.queue = state.tracks.map(t => ({ track: t, reason: 'library' }));
+        state.queueIndex = idx;
+        state.currentTime = 0;
 
-        $('view-playing').classList.toggle('is-paused', !state.isPlaying);
-        $('pausedPill').classList.toggle('hidden', state.isPlaying);
-        $('npMixName').textContent = (state.activeMix && state.activeMix.name) || 'Play Me';
-        $('npSourceBadge').textContent = state.controlsHidden
-          ? (state.isPlaying ? 'Hidden • Double-tap to restore' : 'Paused (Hidden) • Double-tap to restore')
-          : (state.isPlaying ? 'Tap screen to pause • Double-tap to hide' : 'Paused • Tap screen to play');
-        $('npTitle').textContent = track.title;
-        $('npArtist').textContent = track.artist;
-        $('npMeta').textContent = track.genre + ' • ' + (track.year || 2026);
-        $('npArtworkBox').style.backgroundColor = track.color || '#00aba9';
-        $('npArtworkBox').textContent = initials(track.artist);
-        $('npMoods').innerHTML = (track.moods || []).map(m => '<span class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-black/50 text-white/90 border border-white/15">' + esc(m) + '</span>').join('');
-        $('miniTitle').textContent = track.title;
-        $('miniArtist').textContent = track.artist + ' • Tap to expand';
-        $('miniArt').style.backgroundColor = track.color || '#00aba9';
-        $('miniArt').textContent = initials(track.artist);
-        $('miniPlayIcon').innerHTML = state.isPlaying ? pauseSvg : playSvg;
-        applyMarquee('npTitleMarquee', 'npTitle');
-        applyMarquee('npArtistMarquee', 'npArtist');
-        updateProgressUI();
-        renderQueue();
-      }
-
-      function renderQueue() {
-        const list = $('queueList');
-        if (!list) return;
-        list.innerHTML = state.queue.map((item, idx) => {
-          const isCur = idx === state.queueIndex;
-          return (
-            '<div data-q-idx="' + idx + '" class="queue-row w-full p-2 rounded-xl flex items-center justify-between gap-2 ' + (isCur ? 'queue-item-current' : 'bg-black/35 hover:bg-white/10 border border-transparent') + '">' +
-              '<div data-q-play="' + idx + '" class="flex items-center gap-2.5 min-w-0 flex-1 cursor-pointer">' +
-                '<div class="w-9 h-9 shrink-0 thumb-14 flex items-center justify-center text-[11px] font-semibold text-white" style="background-color:' + esc(item.track.color) + '">' + initials(item.track.artist) + '</div>' +
-                '<div class="min-w-0"><p class="text-xs font-medium ' + (isCur ? 'text-[#00aba9]' : 'text-white') + ' truncate">' + (idx + 1) + '. ' + esc(item.track.title) + '</p><p class="text-[10px] text-white/65 truncate">' + esc(item.track.artist) + '</p></div>' +
-              '</div>' +
-              '<div class="flex items-center gap-1 shrink-0">' +
-                '<span class="text-[11px] text-white/65 tabular-nums">' + fmtTime(item.track.duration) + '</span>' +
-                '<button type="button" class="drag-handle bg-transparent border-0" data-drag-handle="' + idx + '" aria-label="Drag to reorder">' +
-                  '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="18" x2="20" y2="18"></line></svg>' +
-                '</button>' +
-              '</div>' +
-            '</div>'
-          );
-        }).join('');
-      }
-
-      function renderMixesGrid() {
-        const grid = $('mixesGrid');
-        const allMixes = SYSTEM_MIXES.concat(state.customMixes);
-        $('mixesCountBadge').textContent = (allMixes.length + 2) + ' tiles';
-        const cur = (getCurrentItem() && getCurrentItem().track) || state.lastTrack || state.tracks[0];
-        const sizeCls = (id, def) => 'tile-size-' + (state.tileSizes[id] || def);
-
-        const npTile =
-          '<div class="tile-wrap ' + sizeCls('hub-now-playing', 'large') + '">' +
-            '<button type="button" data-open-playing="1" data-resize-id="hub-now-playing" data-resize-name="Now Playing" class="mix-tile flip-vertical ' + (state.flippedIds.has('hub-now-playing') ? 'flipped' : '') + '">' +
-              '<div class="tile-inner">' +
-                '<div class="tile-face p-4 flex flex-col justify-between" style="background-color:' + esc(cur.color || '#d80073') + ';">' +
-                  '<div class="flex items-center justify-between"><span class="text-[10px] uppercase tracking-[0.16em] text-white/95 font-semibold">' + (state.isPlaying ? 'Now Playing' : 'Last Played') + '</span><span class="text-[10px] uppercase bg-black/35 px-2 py-0.5 text-white">Open Player &rarr;</span></div>' +
-                  '<div class="min-w-0"><h2 class="text-2xl font-normal text-white leading-tight truncate">' + esc(cur.title) + '</h2><p class="text-xs text-white/85 truncate mt-0.5">' + esc(cur.artist) + ' &bull; ' + esc(cur.mixName || state.activeMix.name) + '</p></div>' +
-                '</div>' +
-                '<div class="tile-face tile-back p-4 flex flex-col justify-between"><span class="text-[9px] uppercase tracking-[0.15em] font-semibold text-[#00aba9]">Active Station</span><p class="text-sm text-white truncate">' + esc(state.activeMix.name) + '</p><span class="text-[9px] uppercase text-[#00aba9]">Tap to open</span></div>' +
-              '</div>' +
-            '</button>' +
-          '</div>';
-
-        const mrTile =
-          '<div class="tile-wrap ' + sizeCls('hub-mixradio', 'large') + '">' +
-            '<button type="button" data-open-mixradio="1" data-resize-id="hub-mixradio" data-resize-name="MixRadio" class="mix-tile ' + (state.flippedIds.has('hub-mixradio') ? 'flipped' : '') + '">' +
-              '<div class="tile-inner">' +
-                '<div class="tile-face p-4 flex flex-col justify-between" style="background-color:#00aba9;">' +
-                  '<div class="flex items-center justify-between"><span class="text-[10px] uppercase tracking-[0.14em] text-white/90 font-semibold">Featured Hub</span><span class="text-[10px] uppercase bg-black/30 px-2 py-0.5 text-white">Open Builder &rarr;</span></div>' +
-                  '<div><h2 class="text-2xl font-normal text-white leading-tight">MixRadio</h2><p class="text-xs text-white/85 mt-0.5">12 global genres &amp; poker-hand artist builder</p></div>' +
-                '</div>' +
-                '<div class="tile-face tile-back p-4 flex flex-col justify-between"><span class="text-[9px] uppercase tracking-[0.15em] font-semibold text-[#00aba9]">MixRadio</span><p class="text-xs text-[#d4d4d4]">Long-press artist cards into 5 seed slots.</p><span class="text-[9px] uppercase text-[#00aba9]">Tap to launch</span></div>' +
-              '</div>' +
-            '</button>' +
-          '</div>';
-
-        const mixTiles = allMixes.map((m, idx) =>
-          '<div class="tile-wrap ' + sizeCls(m.id, 'square') + '">' +
-            '<button type="button" data-mix-id="' + esc(m.id) + '" data-resize-id="' + esc(m.id) + '" data-resize-name="' + esc(m.name) + '" class="mix-tile ' + (idx % 2 === 1 ? 'flip-vertical ' : '') + (state.flippedIds.has(m.id) ? 'flipped' : '') + '">' +
-              '<div class="tile-inner">' +
-                '<div class="tile-face p-3.5 flex flex-col justify-between" style="background-color:' + esc(m.color || '#00aba9') + ';">' +
-                  '<span class="text-[10px] uppercase tracking-[0.12em] text-white/85 font-semibold">' + (m.type === 'custom' ? 'Pinned' : 'Mix') + '</span>' +
-                  '<div class="min-w-0"><h3 class="text-base font-normal text-white leading-tight truncate">' + esc(m.name) + '</h3><p class="text-[10px] text-white/85 truncate mt-0.5">' + esc(m.subtitle || '') + '</p></div>' +
-                '</div>' +
-                '<div class="tile-face tile-back p-3.5 flex flex-col justify-between"><span class="text-[9px] uppercase font-semibold text-[#00aba9]">Station</span><p class="text-xs text-white truncate">' + esc(m.name) + '</p><span class="text-[9px] uppercase text-[#00aba9]">Tap to preview</span></div>' +
-              '</div>' +
-            '</button>' +
-          '</div>'
-        ).join('');
-
-        grid.innerHTML = npTile + mrTile + mixTiles;
-      }
-
-      function renderMixRadio() {
-        const gView = $('mixradioGenresView'), dView = $('mixradioDetailView');
-        if (!state.selectedGenreId) {
-          gView.style.display = 'block';
-          dView.style.display = 'none';
-          const grid = $('mixradioGenresGrid');
-          grid.innerHTML = '';
-          GLOBAL_GENRES.forEach(g => {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'genre-tile';
-            btn.style.backgroundColor = g.color;
-            btn.dataset.genreId = g.id;
-            const collage = document.createElement('div');
-            collage.className = 'collage-layer';
-            const hex = g.color.replace('#', '');
-            g.artists.slice(0, 3).forEach((name, i) => {
-              const card = document.createElement('div');
-              card.className = 'collage-card c' + (i + 1);
-              const img = document.createElement('img');
-              img.alt = name;
-              img.src = artistImgCache[name] || ('https://placehold.co/180x240/' + hex + '/ffffff?text=' + encodeURIComponent(name.split(' ')[0]));
-              card.appendChild(img);
-              collage.appendChild(card);
-              if (!artistImgCache[name]) hydrateArtistPhoto(name, img);
-            });
-            btn.appendChild(collage);
-            const scrim = document.createElement('div');
-            scrim.className = 'collage-scrim';
-            scrim.style.background = 'linear-gradient(180deg, rgba(0,0,0,0.22) 0%, rgba(10,10,14,0.88) 100%)';
-            btn.appendChild(scrim);
-            const content = document.createElement('div');
-            content.className = 'genre-tile-content';
-            content.innerHTML = '<span class="self-start text-[9px] uppercase px-1.5 py-0.5 rounded bg-black/35 text-white/95">' + g.artists.length + ' artists</span><div><h3 class="text-lg font-normal text-white leading-tight">' + esc(g.name) + '</h3><p class="text-[10px] text-white/85 truncate">' + esc(g.artists.slice(0, 2).join(', ')) + '</p></div>';
-            btn.appendChild(content);
-            grid.appendChild(btn);
+        const url = track.audioUrl || localObjectUrls.get(track.id);
+        if (url) {
+          audioEl.src = url;
+          audioEl.play().then(() => {
+            state.isPlaying = true;
+            recordPlay(state.activeMix, track);
+            renderNowPlaying();
+            renderLibrary();
+            renderMixDetail();
+          }).catch(() => {
+            state.isPlaying = false;
+            showToast('Unable to play local audio file');
+            renderNowPlaying();
           });
         } else {
-          gView.style.display = 'none';
-          dView.style.display = 'block';
-          const g = GLOBAL_GENRES.find(x => x.id === state.selectedGenreId) || GLOBAL_GENRES[0];
-          $('mrGenreBanner').style.backgroundColor = g.color;
-          $('mrGenreTitle').textContent = g.name;
-          renderPokerHand(g);
-          renderSeedSlots();
+          audioEl.removeAttribute('src');
+          state.isPlaying = true;
+          recordPlay(state.activeMix, track);
+          renderNowPlaying();
+          renderLibrary();
+          renderMixDetail();
         }
       }
 
@@ -1463,11 +1323,12 @@
         const cur = getCurrentItem() && getCurrentItem().track;
         $('libraryTrackList').innerHTML = list.map(t => {
           const active = cur && cur.id === t.id;
+          const badge = t.audioUrl ? 'local file' : 'catalog';
           return (
             '<div data-lib-play="' + esc(t.id) + '" class="track-card p-3 bg-[#1a1a1a] border border-white/10 rounded-xl flex items-center justify-between gap-2 cursor-pointer ' + (active ? 'is-playing' : '') + '">' +
               '<div class="flex items-center gap-3 min-w-0">' +
                 '<div class="w-11 h-11 shrink-0 thumb-14 flex items-center justify-center text-xs font-bold text-white" style="background-color:' + esc(t.color) + '">' + initials(t.artist) + '</div>' +
-                '<div class="min-w-0"><p class="text-sm font-medium ' + (active ? 'text-[#00aba9]' : 'text-white') + ' truncate">' + esc(t.title) + '</p><p class="text-xs text-[#9c9c9c] truncate">' + esc(t.artist) + ' &bull; ' + esc(t.genre) + '</p></div>' +
+                '<div class="min-w-0"><div class="flex items-center gap-1.5"><p class="text-sm font-medium ' + (active ? 'text-[#00aba9]' : 'text-white') + ' truncate">' + esc(t.title) + '</p><span class="text-[9px] uppercase px-1.5 py-0.5 rounded bg-[#262626] text-[#9c9c9c] shrink-0">' + badge + '</span></div><p class="text-xs text-[#9c9c9c] truncate">' + esc(t.artist) + ' &bull; ' + esc(t.genre) + '</p></div>' +
               '</div>' +
               '<span class="text-[10px] uppercase px-2.5 py-1 ' + (active && state.isPlaying ? 'bg-[#00aba9] text-black font-bold' : 'bg-[#242424] text-[#00aba9]') + ' border border-white/10 rounded-lg shrink-0">' + (active && state.isPlaying ? 'Pause' : 'Play') + '</span>' +
             '</div>'
@@ -1524,7 +1385,24 @@
       }
 
       function togglePlayPause() {
-        state.isPlaying = !state.isPlaying;
+        const item = getCurrentItem();
+        const track = item && item.track;
+        const url = track && (track.audioUrl || localObjectUrls.get(track.id));
+        if (url) {
+          if (!audioEl.paused) {
+            audioEl.pause();
+            state.isPlaying = false;
+          } else {
+            if (audioEl.src !== url) audioEl.src = url;
+            audioEl.play().then(() => {
+              state.isPlaying = true;
+              renderNowPlaying(); renderLibrary(); renderMixDetail(); renderMixesGrid();
+            }).catch(() => {});
+            return;
+          }
+        } else {
+          state.isPlaying = !state.isPlaying;
+        }
         renderNowPlaying();
         renderLibrary();
         renderMixDetail();
@@ -1541,61 +1419,61 @@
 
       // Wire navigation
       document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
-      document.querySelectorAll('.preview-chip').forEach((chip) => {
-        chip.addEventListener('click', () => {
-          const v = chip.dataset.previewView;
-          $('queueDrawerBackdrop').classList.remove('open');
-          $('tileMenuBackdrop').classList.remove('open');
-          if (v === 'queue') {
-            openPlayerCard();
-            $('queueDrawerBackdrop').classList.add('open');
-            syncPreviewChips();
-            return;
-          }
-          if (v === 'resize') {
-            closePlayerCard();
-            switchTab('mixes');
-            activeResizeId = 'hub-now-playing';
-            $('menuTileName').textContent = 'Now Playing';
-            $('tileMenuBackdrop').classList.add('open');
-            syncPreviewChips();
-            return;
-          }
-          switchTab(v);
-        });
-      });
       $('openQueueFromPlayerBtn').addEventListener('click', () => {
         $('queueDrawerBackdrop').classList.add('open');
-        syncPreviewChips();
       });
       $('closeQueueBtn').addEventListener('click', () => {
         $('queueDrawerBackdrop').classList.remove('open');
-        syncPreviewChips();
       });
       $('miniOpenPlayingBtn').addEventListener('click', openPlayerCard);
       $('miniPlayPauseBtn').addEventListener('click', togglePlayPause);
-      $('collapsePlayerBtn').addEventListener('click', () => { closePlayerCard(); syncPreviewChips(); });
-      $('playerScrim').addEventListener('click', () => { closePlayerCard(); syncPreviewChips(); });
+      $('collapsePlayerBtn').addEventListener('click', closePlayerCard);
+      $('playerScrim').addEventListener('click', closePlayerCard);
       $('backFromDetailBtn').addEventListener('click', () => switchTab('mixes'));
 
-      // Interactive swipe-UP on mini-player to pull the rounded Now Playing card upward
-      let upStartY = null;
-      let upDragging = false;
-      $('miniPlayerBar').addEventListener('pointerdown', e => {
-        if (state.playerOpen || e.target.closest('#miniPlayPauseBtn')) return;
-        upStartY = e.clientY;
-        upDragging = false;
-        const card = $('view-playing');
-        const scrim = $('playerScrim');
-        const baseOffset = window.innerHeight * 0.62;
-        const onMove = ev => {
-          if (upStartY === null) return;
-          const dyUp = upStartY - ev.clientY;
-          if (dyUp > 8) {
-            upDragging = true;
-            const p = Math.min(1, dyUp / 280);
-            const ty = baseOffset * (1 - p);
-            const sc = 0.84 + p * 0.16;
+      // Library folder / file import + drag-and-drop
+      $('importFolderBtn').addEventListener('click', () => $('folderPickerInput').click());
+      $('addFilesBtn').addEventListener('click', () => $('filesPickerInput').click());
+      $('folderPickerInput').addEventListener('change', (e) => {
+        importAudioFiles(e.target.files);
+        e.target.value = '';
+      });
+      $('filesPickerInput').addEventListener('change', (e) => {
+        importAudioFiles(e.target.files);
+        e.target.value = '';
+      });
+      $('clearImportedBtn').addEventListener('click', () => {
+        localObjectUrls.forEach((url) => { try { URL.revokeObjectURL(url); } catch (_e) {} });
+        localObjectUrls.clear();
+        state.tracks = state.tracks.filter(t => !t.audioUrl);
+        renderLibrary();
+        renderMixDetail();
+        showToast('Cleared imported tracks');
+      });
+      const dropZone = $('libraryDropZone');
+      ['dragenter', 'dragover'].forEach(ev => dropZone.addEventListener(ev, (e) => {
+        e.preventDefault();
+        dropZone.classList.add('border-[#00aba9]', 'bg-[#182222]');
+      }));
+      ['dragleave', 'drop'].forEach(ev => dropZone.addEventListener(ev, (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('border-[#00aba9]', 'bg-[#182222]');
+      }));
+      dropZone.addEventListener('drop', (e) => {
+        if (e.dataTransfer && e.dataTransfer.files) importAudioFiles(e.dataTransfer.files);
+      });
+
+      audioEl.addEventListener('timeupdate', () => {
+        if (!Number.isNaN(audioEl.currentTime)) {
+          state.currentTime = audioEl.currentTime;
+          const item = getCurrentItem();
+          if (item && item.track && Number.isFinite(audioEl.duration) && audioEl.duration > 0) {
+            item.track.duration = audioEl.duration;
+          }
+          updateProgressUI();
+        }
+      });
+      audioEl.addEventListener('ended', () => skipTrack(1));
             const br = 26 * (1 - p);
             card.classList.add('is-dragging');
             card.style.transform = 'translate3d(0, ' + ty.toFixed(1) + 'px, 0) scale(' + sc.toFixed(3) + ')';
@@ -1787,14 +1665,15 @@
       $('libraryTrackList').addEventListener('click', e => {
         const el = e.target.closest('[data-lib-play]');
         if (!el) return;
-        const idx = state.tracks.findIndex(t => t.id === el.dataset.libPlay);
-        if (idx === -1) return;
-        if (getCurrentItem() && getCurrentItem().track.id === el.dataset.libPlay) { togglePlayPause(); return; }
-        state.activeMix = { id: 'library', name: 'Library', color: state.tracks[idx].color };
-        state.queue = state.tracks.map(t => ({ track: t, reason: 'library' }));
-        state.queueIndex = idx; state.currentTime = 0; state.isPlaying = true;
-        recordPlay(state.activeMix, state.tracks[idx]);
-        renderLibrary(); renderNowPlaying();
+        playTrackById(el.dataset.libPlay, { id: 'library', name: 'Library', color: '#00aba9' });
+      });
+      $('mixDetailTrackList').addEventListener('click', e => {
+        const el = e.target.closest('[data-detail-play]');
+        if (!el) return;
+        const idx = parseInt(el.dataset.detailPlay, 10);
+        const track = state.tracks[idx];
+        if (!track) return;
+        playTrackById(track.id, state.activeMix);
       });
       $('mixDetailTrackList').addEventListener('click', e => {
         const el = e.target.closest('[data-detail-play]');
@@ -1893,11 +1772,11 @@
         window.addEventListener('pointermove', onQMove, { passive: false });
         window.addEventListener('pointerup', onQUp);
       });
-
-      // Simulated playback clock & smooth auto-flipping live tiles
+      // Simulated playback clock (only advances when playing a non-local catalog track)
       setInterval(() => {
-        if (!state.isPlaying) return;
         const item = getCurrentItem();
+        const hasLocalAudio = item && item.track && (item.track.audioUrl || localObjectUrls.has(item.track.id));
+        if (!state.isPlaying || hasLocalAudio) return;
         const dur = (item && item.track.duration) || 222;
         state.currentTime += 1;
         if (state.currentTime >= dur) skipTrack(1);
